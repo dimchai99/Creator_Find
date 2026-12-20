@@ -2,6 +2,7 @@
 import { useEffect, useState, useRef } from "react";
 import { Printer, Download, Sparkles, ArrowUpRight } from "lucide-react";
 import {
+  personalKeys,
   areaKeys,
   areas,
   periods,
@@ -218,9 +219,9 @@ export default function Report({ r, b }: { r: Result; b: Birth }) {
           <section className="leaf consent no-paper">
             <h3>내가 이야기를 만드는 방식</h3>
             <p>
-              일간과 두 분포를 바탕으로 성격과 창작 기질을 해석합니다. 무엇을
-              눈여겨보고 어떻게 작품으로 옮기는지, 강점이 한계로 바뀌는 순간까지
-              살펴보세요.
+              일간과 두 분포를 바탕으로 성격과 창작 기질을 해석합니다. 같은{" "}
+              {r.title} 안에서 나만의 차이, 막힘을 푸는 방법, 도움을 청할 때 쓸
+              질문까지 살펴보세요.
             </p>
             <label className="check">
               <input
@@ -257,7 +258,20 @@ export default function Report({ r, b }: { r: Result; b: Birth }) {
               <p>{result.balance}</p>
             </section>
             <section className="leaf">
-              <div className="folio-index">04　/　창작 과정</div>
+              <div className="folio-index">04　/　유형별 심층 분석</div>
+              <h3>{r.title}의 작업실</h3>
+              {personalKeys.map((k) => (
+                <div
+                  key={k}
+                  className={k === "hypothesis" ? "exercise" : "essay"}
+                >
+                  <h4>{sections[k]}</h4>
+                  <p>{result[k]}</p>
+                </div>
+              ))}
+            </section>
+            <section className="leaf">
+              <div className="folio-index">05　/　창작 과정</div>
               <h3>시선이 작품이 되기까지</h3>
               {areaKeys.map((k, i) => (
                 <div className="essay" key={k}>
@@ -270,7 +284,7 @@ export default function Report({ r, b }: { r: Result; b: Birth }) {
               ))}
             </section>
             <section className="leaf">
-              <div className="folio-index">05　/　창작 루틴</div>
+              <div className="folio-index">06　/　창작 루틴</div>
               <h3>하루의 작업을 나누는 법</h3>
               {periodsList.map((k) => (
                 <div key={k} className="essay">

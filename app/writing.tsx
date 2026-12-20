@@ -11,13 +11,15 @@ const prompts = [
     "Robert Frost, Stopping by Woods on a Snowy Evening",
   ],
 ];
-type Reading = Pick<Interpretation, keyof typeof areas> & {
-  reading: string;
-  comparison: string;
-  practice: string;
-  scene: string;
-  signature: string;
-};
+import { extraReading } from "../lib/editorial";
+type Reading = Record<keyof typeof extraReading, string> &
+  Pick<Interpretation, keyof typeof areas> & {
+    reading: string;
+    comparison: string;
+    practice: string;
+    scene: string;
+    signature: string;
+  };
 type Config = { ready: boolean };
 export default function Writing({
   title,
@@ -77,7 +79,12 @@ export default function Writing({
       if (!result) {
         setPhase("read");
         result = (await (
-          await request({ action: "read", text: draft, chart })
+          await request({
+            action: "read",
+            text: draft,
+            chart,
+            hypothesis: portrait?.hypothesis,
+          })
         ).json()) as Reading;
         setReading(result);
       }
@@ -106,8 +113,9 @@ export default function Writing({
       <div className="kicker">THE SECOND CARD</div>
       <h2>내 글로 그리는 두 번째 카드</h2>
       <p>
-        직접 쓴 글을 붙여 넣거나 아래 단어로 짧은 글을 시작해 보세요. 글에 담긴
-        장면과 감정을 읽고 <b>{title}</b>의 판화를 새롭게 그립니다.
+        직접 쓴 글을 붙여 넣거나 아래 단어로 짧은 글을 시작해 보세요. 한 문장을
+        두 가지로 고쳐 보고, 글 속 장면을 담아 <b>{title}</b> 카드를 새롭게
+        그립니다.
       </p>
       <div className="prompt">
         <div className="row">
@@ -154,9 +162,9 @@ export default function Writing({
           checked={consent}
           onChange={(e) => agree(e.target.checked)}
         />
-        글과 유형, 일간·오행·십신 집계, 원화와 장면 묘사를 OpenAI에 전송하고
-        모델 개선에 사용할 수 있음에 동의합니다. 개인 정보, 기밀 원고, 공유
-        권한이 없는 글은 입력하지 마세요.
+        글과 유형, 일간·오행·십신 집계, 첫 리포트의 문체 가설(있는 경우), 원화와
+        장면 묘사를 OpenAI에 전송하고 모델 개선에 사용할 수 있음에 동의합니다.
+        개인 정보, 기밀 원고, 공유 권한이 없는 글은 입력하지 마세요.
       </label>
       {!reading && (
         <button
@@ -167,31 +175,59 @@ export default function Writing({
           onClick={() => generate()}
         >
           <Sparkles size={19} />
-          {busy ? "문장을 읽고 있어요…" : "글 분석하고 내 카드 만들기"}
+          {busy ? "문장을 읽고 있어요…" : "글 심층 분석하고 내 카드 만들기"}
         </button>
       )}
       <div aria-live="polite">
         {reading && (
           <section className="interpret">
+            <div className="kicker">CLOSE READING</div>
             <h2>문장 속의 창작자</h2>
-            {(["reading", "comparison", "practice", "scene"] as const).map(
-              (k, i) => (
-                <div key={k}>
-                  <h3>
-                    {
-                      [
-                        "글에서 읽은 특징",
-                        "나의 글과 " + title,
-                        "다음 글을 위한 연습",
-                        "그림에 담을 장면",
-                      ][i]
-                    }
-                  </h3>
-                  <p>{reading[k]}</p>
-                </div>
-              ),
+            <div className="reading-nav">
+              <a href="#revision">퇴고 실험</a>
+              <a href="#crossread">유형과 비교</a>
+              <a href="#new-card">
+                {phase === "paint" ? "그림 생성 중…" : "개인화 카드"}
+              </a>
+            </div>
+            <h3>글에서 읽은 특징</h3>
+            <p>{reading.reading}</p>
+            {(["closeReading", "structure", "tension"] as const).map((k) => (
+              <div key={k}>
+                <h3>{extraReading[k]}</h3>
+                <p>{reading[k]}</p>
+              </div>
+            ))}
+            <div id="revision" className="revision">
+              <h3>한 문장, 두 가지 퇴고</h3>
+              {reading.passage ? (
+                <>
+                  {(["passage", "versionA", "versionB"] as const).map((k) => (
+                    <div key={k}>
+                      <small>{extraReading[k]}</small>
+                      <blockquote>{reading[k]}</blockquote>
+                    </div>
+                  ))}
+                  <h4>{extraReading.tradeoff}</h4>
+                  <p>{reading.tradeoff}</p>
+                </>
+              ) : (
+                <p>
+                  원문과 정확히 일치하는 인용을 찾지 못해 예문은 생략했어요.
+                </p>
+              )}
+              <h4>다음 글을 위한 연습</h4>
+              <p>{reading.practice}</p>
+            </div>
+
+            <h3 id="crossread">사주와 실제 문장 비교</h3>
+            {portrait?.hypothesis && (
+              <div className="exercise">
+                <small>첫 리포트에서 세운 가설</small>
+                <p>{portrait.hypothesis}</p>
+              </div>
             )}
-            <h3>사주와 실제 문장 비교</h3>
+            <p>{reading.comparison}</p>
             {areaKeys.map((k) => (
               <div className="compare" key={k}>
                 <h4>{areas[k]}</h4>
@@ -209,6 +245,9 @@ export default function Writing({
                 </div>
               </div>
             ))}
+            <h3 id="new-card">글에서 카드로</h3>
+            <p>{reading.scene}</p>
+            <p>{reading.symbolism}</p>
             <div className="diptych">
               <figure>
                 <img src={"/types/" + id + ".png"} alt={title} />
