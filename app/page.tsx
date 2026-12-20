@@ -20,7 +20,7 @@ import {
   names,
   motifs,
 } from "../lib/types";
-import Writing from "./writing";
+import Report from "./report";
 import DuetStart from "./duet-start";
 type Result = ReturnType<typeof calculate>;
 const empty: Birth = {
@@ -458,7 +458,7 @@ export default function Home() {
                 </div>
               </>
             ) : (
-              <Writing key={r.id} title={r.title} id={r.id} />
+              <Report key={r.pillars.join("") + a.date + a.time} r={r} b={a} />
             )}
           </section>
         )}
@@ -501,9 +501,12 @@ export default function Home() {
               콘텐츠입니다.
             </p>
             <p>
-              출생 정보는 브라우저에서만 처리합니다. 글 분석에 동의하고 요청하는
-              경우 글과 유형 정보가 서버와 OpenAI에 전송됩니다. 개인화 카드 생성
-              시에는 원화와 글에서 추출한 장면 묘사를 전송합니다.
+              이름과 생년월일, 시각은 브라우저에서만 계산합니다. AI 분석에
+              동의하면 일간·오행·십신 집계와 유형을 전송합니다. 글 분석을
+              요청하는 경우 글과 유형 정보가 서버와 OpenAI에 전송됩니다. 개인화
+              카드 생성 시에는 원화와 글에서 추출한 장면 묘사를 전송합니다.
+              입력과 출력은 OpenAI의 모델 개선에 사용될 수 있습니다. 개인 정보나
+              기밀 원고는 입력하지 마세요.
             </p>
           </>
         ) : (

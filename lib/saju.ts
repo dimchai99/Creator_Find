@@ -1,5 +1,6 @@
 import { Solar, Lunar } from "lunar-javascript";
-import { classify } from "./types";
+import { classify } from "./types.ts";
+import { animals, branches, distribution } from "./report.ts";
 export type Birth = {
   name: string;
   date: string;
@@ -49,7 +50,7 @@ export function calculate(b: Birth) {
       : Lunar.fromYmdHms(y, b.calendar === "leap" ? -m : m, d, h, min, 0);
   const eight = lunar.getEightChar();
   eight.setSect(2);
-  const pillars = [
+  const pillars: string[] = [
     eight.getYear(),
     eight.getMonth(),
     eight.getDay(),
@@ -59,5 +60,20 @@ export function calculate(b: Birth) {
     ...(i === 2 ? [] : [p[0]]),
     ...(hidden[p[1]] || []),
   ]);
-  return { ...classify(pillars[2][0], others), pillars, known };
+  return {
+    ...classify(pillars[2][0], others),
+    pillars,
+    known,
+    totals: distribution(pillars),
+    solar: lunar.getSolar().toYmd() as string,
+    lunarDate:
+      lunar.getYear() +
+      "년 " +
+      (lunar.getMonth() < 0 ? "윤" : "") +
+      Math.abs(lunar.getMonth()) +
+      "월 " +
+      lunar.getDay() +
+      "일",
+    animal: animals[branches.indexOf(lunar.getYearZhi())],
+  };
 }

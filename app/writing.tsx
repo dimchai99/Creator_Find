@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { Download, Sparkles, RefreshCw } from "lucide-react";
+import { areas, areaKeys, type Interpretation } from "../lib/report";
 const prompts = [
   ["기억 · 창문 · 새벽", "Hope is the thing with feathers", "Emily Dickinson"],
   ["바다 · 고독 · 편지", "Call me Ishmael.", "Herman Melville, Moby-Dick"],
@@ -10,7 +11,7 @@ const prompts = [
     "Robert Frost, Stopping by Woods on a Snowy Evening",
   ],
 ];
-type Reading = {
+type Reading = Pick<Interpretation, keyof typeof areas> & {
   reading: string;
   comparison: string;
   practice: string;
@@ -18,7 +19,17 @@ type Reading = {
   signature: string;
 };
 type Config = { ready: boolean };
-export default function Writing({ title, id }: { title: string; id: number }) {
+export default function Writing({
+  title,
+  id,
+  chart,
+  portrait,
+}: {
+  title: string;
+  id: number;
+  chart: { stem: string; totals: number[]; counts: number[] };
+  portrait?: Interpretation;
+}) {
   const [index, choose] = useState(0),
     [draft, write] = useState(""),
     [consent, agree] = useState(false),
@@ -66,7 +77,7 @@ export default function Writing({ title, id }: { title: string; id: number }) {
       if (!result) {
         setPhase("read");
         result = (await (
-          await request({ action: "read", text: draft })
+          await request({ action: "read", text: draft, chart })
         ).json()) as Reading;
         setReading(result);
       }
@@ -143,8 +154,9 @@ export default function Writing({ title, id }: { title: string; id: number }) {
           checked={consent}
           onChange={(e) => agree(e.target.checked)}
         />
-        글 분석과 카드 생성을 위해 작성한 글, 창작 유형 정보, 원화와 장면 묘사를
-        OpenAI에 전송하는 데 동의합니다.
+        글과 유형, 일간·오행·십신 집계, 원화와 장면 묘사를 OpenAI에 전송하고
+        모델 개선에 사용할 수 있음에 동의합니다. 개인 정보, 기밀 원고, 공유
+        권한이 없는 글은 입력하지 마세요.
       </label>
       {!reading && (
         <button
@@ -179,6 +191,24 @@ export default function Writing({ title, id }: { title: string; id: number }) {
                 </div>
               ),
             )}
+            <h3>사주와 실제 문장 비교</h3>
+            {areaKeys.map((k) => (
+              <div className="compare" key={k}>
+                <h4>{areas[k]}</h4>
+                <div className={portrait ? "comparison-grid" : ""}>
+                  {portrait && (
+                    <div>
+                      <small>사주에서 읽은 경향</small>
+                      <p>{portrait[k]}</p>
+                    </div>
+                  )}
+                  <div>
+                    <small>글에서 발견한 단서</small>
+                    <p>{reading[k]}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
             <div className="diptych">
               <figure>
                 <img src={"/types/" + id + ".png"} alt={title} />

@@ -66,17 +66,24 @@ export async function quota(name: string, limit: number, daily = limit * 24) {
   )
     return false;
   const path = "limits/" + name + ".json";
-  const prev = await readPrivate<number[]>(path);
-  const calls = (prev?.data || []).filter((n) => n > Date.now() - 86400000);
-  if (
-    calls.length >= daily ||
-    calls.filter((t) => t > Date.now() - 3600000).length >= limit
-  )
-    return false;
-  try {
-    await writePrivate(path, [...calls, Date.now()], prev?.tag);
-    return true;
-  } catch {
-    return false;
+  for (let n = 0; n < 5; n++) {
+    const prev = await readPrivate<number[]>(path);
+    const calls = (prev?.data || []).filter((n) => n > Date.now() - 86400000);
+    if (
+      calls.length >= daily ||
+      calls.filter((t) => t > Date.now() - 3600000).length >= limit
+    )
+      return false;
+    try {
+      await writePrivate(path, [...calls, Date.now()], prev?.tag);
+      return true;
+    } catch (e) {
+      if (n === 4 || (!(e instanceof BlobPreconditionFailedError) && prev))
+        return false;
+      await new Promise((resolve) =>
+        setTimeout(resolve, 60 + Math.random() * 220),
+      );
+    }
   }
+  return false;
 }

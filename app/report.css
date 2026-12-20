@@ -1,0 +1,357 @@
+.folio {
+  width: min(900px, 100%);
+  margin: 0 auto 44px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  background: #fffdf7;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0 clamp(22px, 4vw, 54px);
+  box-shadow: 0 12px 32px #6646150a;
+}
+.folio p,
+.compare p {
+  line-height: 1.9;
+  margin: 0.65em 0;
+  color: #454338;
+}
+.folio small {
+  line-height: 1.65;
+  color: #686355;
+}
+.folio-head {
+  padding: 44px 0 32px;
+  text-align: center;
+}
+.folio-head h2 {
+  margin: 14px 0 4px;
+  font-size: clamp(25px, 4vw, 38px);
+}
+.folio-head p,
+.colophon {
+  font-size: 14px;
+}
+.report-actions,
+.report-actions button,
+.report-actions a,
+.byline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.report-actions {
+  font-size: 14px;
+  gap: 22px;
+  border-bottom: 1px solid var(--line);
+  padding: 18px 0;
+  justify-content: flex-end;
+}
+.report-actions a {
+  margin-right: auto;
+}
+.leaf {
+  border-top: 1px solid var(--line);
+  padding: 32px 0;
+}
+.folio-index,
+.essay h4 small {
+  font: 600 13px Pretendard;
+  color: #89692b;
+  letter-spacing: 0.09em;
+}
+.leaf h3 {
+  font-size: clamp(23px, 3vw, 29px);
+  margin: 10px 0 18px;
+  line-height: 1.5;
+}
+.leaf h4,
+.compare h4 {
+  font: 600 18px var(--serif);
+  letter-spacing: -0.045em;
+  margin: 18px 0 8px;
+}
+.byline {
+  flex-wrap: wrap;
+  font-size: 14px;
+  gap: 9px 22px;
+  margin: 22px 0;
+  font-weight: 500;
+}
+.pillar-grid,
+.chart-grid,
+.comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+.pillar-grid > div {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  text-align: center;
+  padding: 14px 6px 7px;
+}
+.pillar-grid strong {
+  display: block;
+  font-size: 15px;
+  padding-bottom: 8px;
+}
+.day-pillar {
+  background: #f5eedc;
+  border-color: #a98c55 !important;
+}
+.glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #dbd3bf99;
+}
+.glyph b {
+  font: 600 36px var(--serif);
+}
+.glyph span,
+.unknown {
+  font-size: 14px;
+}
+.unknown {
+  padding: 54px 0;
+  color: #776e60;
+}
+.chart-grid,
+.comparison-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.chart-grid > div {
+  padding: 20px;
+  background: #f8f4e9;
+  border-radius: 9px;
+}
+.chart-grid > div > small {
+  display: block;
+  margin-top: 3px;
+}
+.chart {
+  margin-top: 20px;
+}
+.chart > div {
+  display: grid;
+  grid-template-columns: 80px 1fr 18px 48px;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  margin-bottom: 11px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.chart > div > span {
+  text-align: left;
+}
+.chart-grid p {
+  font-size: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin: 14px 0 0;
+}
+.track {
+  height: 8px;
+  background: #e3dccd;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.track > div {
+  height: 100%;
+  border-radius: inherit;
+}
+.folio .check {
+  align-items: flex-start;
+  line-height: 1.7;
+  margin-top: 18px;
+  gap: 10px;
+}
+.folio .check input {
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+.folio .primary {
+  margin-bottom: 0;
+}
+.essay {
+  display: grid;
+  grid-template-columns: 165px 1fr;
+  gap: 22px;
+  padding: 20px 0;
+  border-top: 1px solid #e7dfcd;
+}
+.essay h4,
+.essay p,
+.exercise h4,
+.exercise p:last-child,
+.compare h4 {
+  margin: 0;
+}
+.essay h4 small {
+  display: block;
+  margin-bottom: 7px;
+}
+.exercise {
+  background: #f3eedf;
+  padding: 22px;
+  border-left: 3px solid #a68a50;
+}
+.folio .colophon {
+  color: #716849;
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  margin: 0;
+  font-size: 13px;
+}
+.compare {
+  padding: 22px 0;
+  border-top: 1px solid var(--line);
+}
+.comparison-grid {
+  margin-bottom: 0;
+}
+.comparison-grid small {
+  font-weight: 600;
+  color: #88652f;
+}
+#portrait:focus {
+  outline: none;
+}
+@media (max-width: 760px) {
+  .chart-grid,
+  .comparison-grid,
+  .essay {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .essay h4 small {
+    display: inline;
+    margin-right: 10px;
+  }
+  .glyph {
+    flex-direction: column;
+    gap: 5px;
+  }
+  .glyph b {
+    font-size: 27px;
+  }
+  .pillar-grid strong,
+  .glyph span,
+  .unknown {
+    font-size: 12px;
+  }
+  .pillar-grid {
+    gap: 5px;
+  }
+  .report-actions {
+    gap: 12px;
+    font-size: 12px;
+    flex-wrap: wrap;
+  }
+  .report-actions button,
+  .report-actions a {
+    gap: 4px;
+  }
+  .folio-head {
+    padding: 30px 0 20px;
+  }
+  .chart-grid > div {
+    padding: 15px;
+  }
+  .chart > div {
+    grid-template-columns: 75px 1fr 16px 42px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .leaf {
+    padding: 24px 0;
+  }
+  .folio p {
+    font-size: 15px;
+  }
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+  body:has(.folio)
+    :is(
+      header,
+      .hero,
+      #catalog,
+      footer,
+      .no-paper,
+      #result > article,
+      #result > .writing,
+      dialog
+    ) {
+    display: none !important;
+  }
+  body:has(.folio),
+  body:has(.folio) main,
+  body:has(.folio) #result,
+  .folio {
+    width: 100%;
+    max-width: none;
+    background: white;
+    border: none;
+    padding: 0;
+    margin: 0;
+    box-shadow: none;
+    print-color-adjust: exact;
+  }
+  .folio-head {
+    padding: 0 0 16px;
+  }
+  .leaf {
+    padding: 14px 0;
+  }
+  .folio h3 {
+    font-size: 19px;
+    break-after: avoid;
+    margin: 6px 0;
+  }
+  .folio p {
+    font-size: 10pt;
+    line-height: 1.65;
+  }
+  .folio h4 {
+    font-size: 12pt;
+  }
+  .essay,
+  .chart-grid,
+  .pillar-grid,
+  .exercise,
+  .byline {
+    break-inside: avoid;
+  }
+  #portrait {
+    break-before: page;
+  }
+  .chart-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .essay {
+    grid-template-columns: 140px 1fr;
+    padding: 12px 0;
+  }
+  .glyph {
+    flex-direction: row;
+    padding: 6px 0;
+  }
+  .glyph b {
+    font-size: 24px;
+  }
+  .chart > div {
+    margin-bottom: 4px;
+  }
+  .chart-grid > div {
+    padding: 12px;
+  }
+}
