@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { maxManuscript } from "../../lib/critique";
 import { BookOpen, Copy, Feather, Check, Trash2 } from "lucide-react";
 import { names, motifs, strengths } from "../../lib/types";
 import { useCheckout } from "../checkout";
@@ -276,7 +277,7 @@ function Desk({ fragment }: { fragment: string }) {
                 <textarea
                   aria-label="나의 글"
                   rows={10}
-                  maxLength={2000}
+                  aria-invalid={value.length > maxManuscript}
                   placeholder="세 단어가 떠올리게 하는 장면을 자유롭게 써 보세요."
                   disabled={busy}
                   value={value}
@@ -300,8 +301,11 @@ function Desk({ fragment }: { fragment: string }) {
                           : "저장 완료"
                         : "저장하면 상대에게 보여요."}
                   </small>
-                  <small>{value.length} / 2,000자</small>
+                  <small>{value.length} / 12,000자</small>
                 </div>
+                {value.length > maxManuscript && (
+                  <p role="alert">공유할 글을 12,000자 이내로 줄여 주세요.</p>
+                )}
                 {changed && (
                   <div className="conflict">
                     <p>
@@ -332,6 +336,7 @@ function Desk({ fragment }: { fragment: string }) {
                       disabled={
                         busy ||
                         changed ||
+                        value.length > maxManuscript ||
                         !value.trim() ||
                         (mine.done && value.trim() === mine.text)
                       }
@@ -353,6 +358,7 @@ function Desk({ fragment }: { fragment: string }) {
                   disabled={
                     busy ||
                     changed ||
+                    value.length > maxManuscript ||
                     (!draft && !mine.done) ||
                     (!mine.done && value.trim() === mine.text)
                   }

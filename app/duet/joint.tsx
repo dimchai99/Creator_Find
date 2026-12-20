@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Download, Sparkles, RotateCw } from "lucide-react";
+import { axes, axisKeys } from "../../lib/duet-reading";
 import type { DuetReading } from "../../lib/duet-ai";
 import { motifs, names } from "../../lib/types";
 export type SharedResult = {
@@ -16,7 +17,75 @@ const headings = {
   division: "함께 쓰는 순서와 역할",
   exercise: "30분 합작 실험",
 };
-const keys = Object.keys(headings) as (keyof typeof headings)[];
+
+function Comparison({ r, seat }: { r: DuetReading; seat: number }) {
+  const label = (i: number) =>
+    "작가 " + (i ? "B" : "A") + " · " + (seat === i ? "나" : "상대");
+  const pair = (a: string, b: string, quotes?: string[]) => (
+    <div className="side-by-side">
+      {[a, b].map((v, i) => (
+        <div key={i}>
+          <strong>{label(i)}</strong>
+          {quotes?.[i] && <q>{quotes[i]}</q>}
+          <p>{v}</p>
+        </div>
+      ))}
+    </div>
+  );
+  const essay = (k: keyof typeof headings) => (
+    <div className="essay" key={k}>
+      <h4>{headings[k]}</h4>
+      <p>{r[k]}</p>
+    </div>
+  );
+  return (
+    <div className="comparison">
+      {r.parallels && (
+        <>
+          <h3>두 사람이 함께 붙잡은 질문</h3>
+          <p>{r.kinship}</p>
+          <h3>두 글을 나란히 읽으면</h3>
+          {axisKeys.map((k, i) => {
+            const row = r.parallels![k];
+            return (
+              <section className="axis" key={k}>
+                <h4>
+                  <small>0{i + 1}</small>
+                  {axes[k]}
+                </h4>
+                {pair(row.a, row.b, [row.quoteA, row.quoteB])}
+                <p>{row.bridge}</p>
+              </section>
+            );
+          })}
+        </>
+      )}
+      {essay("contrast")}
+      {essay("chemistry")}
+      {r.fusion && (
+        <>
+          <h3>같은 소재, 두 가지 문체</h3>
+          <small>두 글의 특징을 살려 AI가 새로 쓴 예문입니다.</small>
+          <h4>{r.theme}</h4>
+          {pair(r.sampleA!, r.sampleB!)}
+          <div className="fusion">
+            <strong>두 사람이 함께 쓴다면 · 합작 예문</strong>
+            <p>{r.fusion}</p>
+          </div>
+          <h3>함께 쓸 때 비로소 생기는 것</h3>
+          <p>{r.synergy}</p>
+          <h3>서로에게서 배울 한 가지</h3>
+          {pair(r.learnA!, r.learnB!)}
+        </>
+      )}
+      {essay("friction")}
+      {essay("division")}
+      {essay("exercise")}
+      {r.closing && <blockquote>{r.closing}</blockquote>}
+    </div>
+  );
+}
+
 function Picture({
   id,
   access,
@@ -145,7 +214,7 @@ export default function Joint({
               <p>
                 {entries[seat].done
                   ? "내 글을 완성했어요. 상대가 글을 완성하면 궁합 분석을 시작할 수 있어요."
-                  : "두 사람이 글을 완성하면 사주와 문장을 비교하고, 각 글의 소재를 한 장의 그림으로 엮어요."}
+                  : "두 글을 완성하면 사주와 문체를 나란히 읽고, 같은 소재로 쓴 두 가지 예문과 합작 장면, 공동 카드를 만나요."}
               </p>
             ) : joint.phase === "reading" ? (
               <p className="duet-progress">
@@ -176,15 +245,7 @@ export default function Joint({
                   );
                 })}
               </div>
-              {keys.map((k, i) => (
-                <div className="essay" key={k}>
-                  <h4>
-                    <small>0{i + 1}</small>
-                    {headings[k]}
-                  </h4>
-                  <p>{r[k]}</p>
-                </div>
-              ))}
+              <Comparison r={r} seat={seat} />
               <section className="shared-art">
                 <div>
                   <div className="kicker">OUR CARD</div>

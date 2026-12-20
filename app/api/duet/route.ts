@@ -1,3 +1,4 @@
+import { maxManuscript } from "../../../lib/critique.ts";
 import { hasAccess, paymentRequired } from "../../../lib/access.ts";
 import { after } from "next/server";
 import { cloud, published, quota } from "../../../lib/cloud.ts";
@@ -68,7 +69,7 @@ export async function POST(req: Request) {
   try {
     if (
       !req.headers.get("content-type")?.startsWith("application/json") ||
-      Number(req.headers.get("content-length")) > 18000
+      Number(req.headers.get("content-length")) > 80000
     )
       return error("요청 형식을 확인해 주세요.");
     const origin = req.headers.get("origin"),
@@ -177,11 +178,11 @@ export async function POST(req: Request) {
       } else if (action === "save") {
         if (
           typeof text !== "string" ||
-          text.length > 2000 ||
+          text.length > maxManuscript ||
           !Number.isSafeInteger(version) ||
           version < 0
         )
-          return error("글은 2,000자까지 저장할 수 있어요.");
+          return error("글은 12,000자까지 저장할 수 있어요.");
         if ((owner ? row.firstVersion : row.secondVersion) !== version)
           return conflict();
         const done = body.done === true,

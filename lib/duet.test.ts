@@ -1,3 +1,4 @@
+import { axisKeys } from "./duet-reading.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -83,6 +84,18 @@ test(
             ),
           );
           Object.assign(result, {
+            parallels: Object.fromEntries(
+              axisKeys.map((k) => [
+                k,
+                {
+                  quoteA: "종이배",
+                  quoteB: "찬 바람",
+                  a: "가설",
+                  b: "장면",
+                  bridge: "연결",
+                },
+              ]),
+            ),
             firstQuote: "빨간 우산",
             secondQuote: "없는 인용",
             firstObject: "우산",
@@ -116,6 +129,13 @@ test(
     assert.equal(failed.data.joint?.phase, "failed");
     assert.equal(failed.data.joint?.report?.firstQuote, "빨간 우산");
     assert.equal(failed.data.joint?.report?.secondQuote, "");
+    assert.equal(failed.data.joint?.report?.parallels?.rhythm.a, "첫인상");
+    assert.ok(failed.data.joint?.report?.fusion);
+    assert.equal(failed.data.joint?.report?.parallels?.attention.quoteA, "");
+    assert.equal(
+      failed.data.joint?.report?.parallels?.attention.quoteB,
+      "찬 바람",
+    );
     const retry = begin(failed.data.joint?.report);
     await updateRoom(id, failed, { ...failed.data, joint: retry });
     await generateDuet(id, retry.run);
