@@ -2,9 +2,11 @@
 import { useState } from "react";
 import { Feather, ArrowRight } from "lucide-react";
 export default function DuetStart({
+  charts,
   ids,
   titles,
 }: {
+  charts: { stem: string; totals: number[]; counts: number[] }[];
   ids: number[];
   titles: string[];
 }) {
@@ -20,6 +22,7 @@ export default function DuetStart({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "create",
+          charts: slot ? [charts[1], charts[0]] : charts,
           types: slot ? [ids[1], ids[0]] : ids,
         }),
       });
@@ -37,7 +40,8 @@ export default function DuetStart({
       <h2>한 장면, 두 사람의 글</h2>
       <p>
         같은 세 단어로 각자의 이야기를 써 보세요. 방을 만든 뒤 초대 링크를
-        보내면 두 글을 나란히 읽을 수 있어요.
+        보내면 두 글을 나란히 읽을 수 있어요. 두 사람이 글을 완성하면 창작 궁합
+        리포트와 공동 카드가 만들어집니다.
       </p>
       <label>
         내 창작 유형
@@ -59,8 +63,9 @@ export default function DuetStart({
         <ArrowRight />
       </button>
       <small>
-        두 유형과 직접 저장한 글만 서버에 남아요. 초대 링크를 가진 사람은 두
-        글을 읽고 초대받은 쪽의 글을 수정할 수 있어요.
+        이름과 출생 일시를 제외한 두 사람의 유형·일간·오행·십신 집계, 저장한
+        글과 결과가 서버에 남아요. 초대 링크를 가진 사람은 두 글을 읽고 초대받은
+        쪽의 글을 수정할 수 있어요.
       </small>
       {error && <p role="alert">{error}</p>}
     </div>

@@ -2,13 +2,19 @@
 import { useEffect, useState } from "react";
 import { BookOpen, Copy, Feather, Check, Trash2 } from "lucide-react";
 import { names, motifs, strengths } from "../../lib/types";
+import Joint, { type SharedResult } from "./joint";
+import "./duet.css";
 type Entry = {
+  done: boolean;
   type: number;
   text: string;
   version: number;
   time: number | null;
 };
 type Room = {
+  revision: number;
+  canAnalyze: boolean;
+  joint?: SharedResult;
   seat: number;
   invite?: string;
   shareOrigin?: string;
@@ -90,12 +96,7 @@ function Desk({ fragment }: { fragment: string }) {
     [busy, wait] = useState(false),
     [confirm, ask] = useState(false);
   function accept(next: Room) {
-    setRoom((prev) =>
-      prev &&
-      prev.entries.some((entry, i) => entry.version > next.entries[i].version)
-        ? prev
-        : next,
-    );
+    setRoom((prev) => (prev && prev.revision > next.revision ? prev : next));
     disconnect("");
   }
   useEffect(() => {
@@ -148,21 +149,28 @@ function Desk({ fragment }: { fragment: string }) {
   const changed = draft && draft.version !== mine.version;
   const value = draft?.text ?? mine.text;
   const url = room.shareOrigin + "/duet#" + id + "." + room.invite;
-  async function submit(remove = false) {
+  async function submit(remove = false, done = false, retry = false) {
     wait(true);
     fail("");
     try {
-      const next = await request(id, key, remove ? "delete" : "save", {
-        text: remove ? undefined : value,
-        version: draft?.version ?? mine.version,
-      });
+      const next = await request(
+        id,
+        key,
+        remove ? "delete" : retry ? "retry" : "save",
+        {
+          done,
+          run: retry ? room?.joint?.run : undefined,
+          text: remove || retry ? undefined : value,
+          version: draft?.version ?? mine.version,
+        },
+      );
       if (remove) {
         edit(undefined);
         close("글쓰기 방과 두 사람의 글을 삭제했어요.");
         return;
       }
       accept(next);
-      edit(undefined);
+      if (!retry) edit(undefined);
     } catch (e) {
       fail(
         e instanceof RoomError
@@ -207,13 +215,23 @@ function Desk({ fragment }: { fragment: string }) {
           붙여 넣어 보세요.
         </p>
       )}
+      {room.canAnalyze && (
+        <p className="duet-info">
+          두 사람 모두 <b>글 완성하기</b>를 누르면 AI가 창작 궁합과 공동 카드를
+          만듭니다. 글만 저장하면 상대에게만 공유됩니다. 완성 후 원고를 다시
+          저장하면 기존 결과가 지워지니 먼저 카드를 내려받으세요.
+        </p>
+      )}
       <div className="duet-grid">
         {[mine, other].map((entry, i) => (
           <section key={i} className="panel sheet">
             <div className="sheet-heading">
               <img src={"/types/" + entry.type + ".png"} alt="" />
               <div>
-                <small>{i ? "상대의 글" : "나의 글"}</small>
+                <small>
+                  작가 {room.seat === i ? "A" : "B"} ·{" "}
+                  {i ? "상대의 글" : "나의 글"}
+                </small>
                 <h2>{title(entry.type)}</h2>
                 <small>{strengths[(entry.type - 1) % 5]}</small>
               </div>
@@ -251,7 +269,9 @@ function Desk({ fragment }: { fragment: string }) {
                     {draft
                       ? "아직 공유하지 않은 수정 사항"
                       : mine.version
-                        ? "저장 완료"
+                        ? mine.done
+                          ? "완성한 글"
+                          : "저장 완료"
                         : "저장하면 상대에게 보여요."}
                   </small>
                   <small>{value.length} / 2,000자</small>
@@ -273,10 +293,42 @@ function Desk({ fragment }: { fragment: string }) {
                     </button>
                   </div>
                 )}
+                {room.canAnalyze && (
+                  <>
+                    <small className="ai-note" id="joint-note">
+                      두 글이 완성되면 원고와 유형, 일간·오행·십신 집계, 원화와
+                      장면 묘사를 OpenAI에 보냅니다. 모델 개선에 쓰일 수 있으니
+                      개인 정보와 비공개 원고는 제외하세요.
+                    </small>
+                    <button
+                      className="primary"
+                      aria-describedby="joint-note"
+                      disabled={
+                        busy ||
+                        changed ||
+                        !value.trim() ||
+                        (mine.done && value.trim() === mine.text)
+                      }
+                      onClick={() => submit(false, true)}
+                    >
+                      <Feather size={17} />
+                      {busy
+                        ? "처리 중…"
+                        : mine.done && !draft
+                          ? "내 글 완성됨"
+                          : mine.done
+                            ? "수정한 글로 다시 완성하기"
+                            : "글 완성하기"}
+                    </button>
+                  </>
+                )}
                 <button
-                  className="primary"
+                  className={room.canAnalyze ? "save-only" : "primary"}
                   disabled={
-                    busy || !draft || changed || value.trim() === mine.text
+                    busy ||
+                    changed ||
+                    (!draft && !mine.done) ||
+                    (!mine.done && value.trim() === mine.text)
                   }
                   onClick={() => submit()}
                 >
@@ -285,7 +337,9 @@ function Desk({ fragment }: { fragment: string }) {
                     ? "처리 중…"
                     : !value.trim() && mine.text
                       ? "저장한 내 글 지우기"
-                      : "저장하고 공유하기"}
+                      : room.canAnalyze && mine.done && !draft
+                        ? "완성 취소하고 글만 남기기"
+                        : "저장하고 공유하기"}
                 </button>
               </>
             )}
@@ -298,6 +352,16 @@ function Desk({ fragment }: { fragment: string }) {
         ))}
       </div>
       {failure && <p role="alert">{failure}</p>}
+      <Joint
+        id={id}
+        access={key}
+        entries={room.entries}
+        enabled={room.canAnalyze}
+        seat={room.seat}
+        joint={room.joint}
+        onRetry={() => submit(false, false, true)}
+        busy={busy || !!draft}
+      />
       <div className="duet-bottom">
         <span role="status">
           {offline || "3초마다 상대의 글을 확인합니다."}
@@ -306,7 +370,7 @@ function Desk({ fragment }: { fragment: string }) {
       </div>
       <p className="note">
         링크가 있는 사람은 두 글을 읽고 해당 작성자의 글을 수정할 수 있어요.
-        저장된 글은 이 서버에 남으며 AI에 전송되지 않습니다.
+        저장한 글과 생성 결과는 방을 삭제할 때까지 서버에 남아요.
       </p>
       {room.invite && (
         <div className="remove">

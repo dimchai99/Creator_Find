@@ -29,34 +29,6 @@ export async function writePrivate(path: string, data: unknown, tag?: string) {
 export async function removePrivate(path: string, tag: string) {
   await del(path, { ifMatch: tag });
 }
-export async function changeRoom(
-  path: string,
-  initial: { data: Record<string, string | number | null>; tag: string },
-  field: string,
-  version: number,
-  text: string,
-) {
-  let current = initial;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    if (current.data[field + "Version"] !== version) return null;
-    const next = {
-      ...current.data,
-      [field + "Version"]: version + 1,
-      [field + "Time"]: Date.now(),
-      [field + "Text"]: text,
-    };
-    try {
-      await writePrivate(path, next, current.tag);
-      return next;
-    } catch (e) {
-      if (!(e instanceof BlobPreconditionFailedError)) throw e;
-      const loaded = await readPrivate<typeof current.data>(path);
-      if (!loaded) return null;
-      current = loaded;
-    }
-  }
-  return null;
-}
 export async function quota(name: string, limit: number, daily = limit * 24) {
   if (
     !Number.isSafeInteger(limit) ||

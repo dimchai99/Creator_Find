@@ -11,14 +11,18 @@ import {
   areas,
   areaKeys,
 } from "../../../lib/report.ts";
-import { cloud, published, quota } from "../../../lib/cloud.ts";
+import {
+  textModel,
+  imageModel,
+  available,
+  serverKey,
+} from "../../../lib/ai.ts";
+import { published } from "../../../lib/cloud.ts";
 import { readFile } from "node:fs/promises";
 import { createHmac } from "node:crypto";
 import { names, motifs, strengths, risks } from "../../../lib/types.ts";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const textModel = process.env.OPENAI_MODEL || "gpt-5.4-mini-2026-03-17";
-const imageModel = process.env.OPENAI_IMAGE_MODEL || "gpt-image-2.6-flare";
 function allowedOrigin(req: Request) {
   const origin = req.headers.get("origin");
   const host = req.headers.get("host");
@@ -29,33 +33,6 @@ function allowedOrigin(req: Request) {
     /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host) &&
     origin === "http://" + host
   );
-}
-function serverKey() {
-  const value = process.env.OPENAI_API_KEY?.trim();
-  return value && /^sk-[!-~]{12,600}$/.test(value) ? value : undefined;
-}
-const usage: Record<string, number[]> = {};
-async function available(action: "read" | "report" | "paint") {
-  const limit = Number(process.env.AI_REQUESTS_PER_HOUR || 30);
-  const daily = Number(
-    action === "paint"
-      ? process.env.AI_IMAGES_PER_DAY || 30
-      : process.env.AI_REQUESTS_PER_DAY || 36,
-  );
-  if (cloud) return quota("ai-" + action, limit, daily);
-  const now = Date.now();
-  const calls = (usage[action] = (usage[action] || []).filter(
-    (t) => t > now - 86400000,
-  ));
-  if (
-    !Number.isSafeInteger(limit) ||
-    !Number.isSafeInteger(daily) ||
-    calls.length >= daily ||
-    calls.filter((t) => t > now - 3600000).length >= limit
-  )
-    return false;
-  calls.push(now);
-  return true;
 }
 function metering(usage?: {
   prompt_tokens?: number;

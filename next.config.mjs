@@ -1,6 +1,9 @@
 export default {
   devIndicators: false,
-  outputFileTracingIncludes: { "/api/analyze": ["./public/types/*.png"] },
+  outputFileTracingIncludes: {
+    "/api/duet": ["./public/types/*.png"],
+    "/api/analyze": ["./public/types/*.png"],
+  },
   async headers() {
     return [
       {

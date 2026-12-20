@@ -438,7 +438,15 @@ export default function Home() {
             {s ? (
               <>
                 {" "}
-                <DuetStart ids={[r.id, s.id]} titles={[r.title, s.title]} />
+                <DuetStart
+                  charts={[r, s].map((x) => ({
+                    stem: x.pillars[2][0],
+                    totals: x.totals,
+                    counts: x.counts,
+                  }))}
+                  ids={[r.id, s.id]}
+                  titles={[r.title, s.title]}
+                />
                 <div className="box">
                   <h2>함께 만드는 창작</h2>
                   <p>
