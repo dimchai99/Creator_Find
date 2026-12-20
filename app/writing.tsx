@@ -192,19 +192,25 @@ export default function Writing({
             </div>
             <h3>글에서 읽은 특징</h3>
             <p>{reading.reading}</p>
-            {(["closeReading", "structure", "tension"] as const).map((k) => (
+            {(
+              ["closeReading", "structure", "tension", "alternate"] as const
+            ).map((k) => (
               <div key={k}>
                 <h3>{extraReading[k]}</h3>
                 <p>{reading[k]}</p>
               </div>
             ))}
             <div id="revision" className="revision">
-              <h3>한 문장, 두 가지 퇴고</h3>
+              <h3>한 문장, 두 가지 선택</h3>
               {reading.passage ? (
                 <>
                   {(["passage", "versionA", "versionB"] as const).map((k) => (
                     <div key={k}>
-                      <small>{extraReading[k]}</small>
+                      <small>
+                        {k !== "passage" && reading[k] === reading.passage
+                          ? (k === "versionA" ? "A" : "B") + " · 원문 유지"
+                          : extraReading[k]}
+                      </small>
                       <blockquote>{reading[k]}</blockquote>
                     </div>
                   ))}

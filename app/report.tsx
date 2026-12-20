@@ -259,7 +259,7 @@ export default function Report({ r, b }: { r: Result; b: Birth }) {
             </section>
             <section className="leaf">
               <div className="folio-index">04　/　유형별 심층 분석</div>
-              <h3>{r.title}의 작업실</h3>
+              <h3>{r.title} · 나의 작업 방식</h3>
               {personalKeys.map((k) => (
                 <div
                   key={k}
