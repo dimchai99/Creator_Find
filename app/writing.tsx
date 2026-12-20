@@ -17,7 +17,35 @@ const prompts = [
 ];
 import { useCheckout } from "./checkout";
 import { extraReading } from "../lib/editorial";
-type Reading = Record<keyof typeof extraReading, string> &
+import {
+  type Critique,
+  type Point,
+  chapters,
+  facets,
+  facetKeys,
+  emphasis,
+  shelf,
+  maxManuscript,
+} from "../lib/critique";
+function Notes({ items }: { items: Point[] }) {
+  return items.map((item, i) => (
+    <div className="close-note" key={i}>
+      <h4>{item.title}</h4>
+      {item.quote && <blockquote>{item.quote}</blockquote>}
+      <p>{item.body}</p>
+    </div>
+  ));
+}
+function Chapter({ n }: { n: number }) {
+  return (
+    <h3 className="chapter" id={"chapter-" + n}>
+      <small>{String(n).padStart(2, "0")}</small>
+      {chapters[n - 1]}
+    </h3>
+  );
+}
+type Reading = Critique &
+  Record<keyof typeof extraReading, string> &
   Pick<Interpretation, keyof typeof areas> & {
     reading: string;
     comparison: string;
@@ -118,9 +146,9 @@ export default function Writing({
       <div className="kicker">THE SECOND CARD</div>
       <h2>내 글로 그리는 두 번째 카드</h2>
       <p>
-        직접 쓴 글을 붙여 넣거나 아래 단어로 짧은 글을 시작해 보세요. 한 문장을
-        두 가지로 고쳐 보고, 글 속 장면을 담아 <b>{title}</b> 카드를 새롭게
-        그립니다.
+        직접 쓴 글을 붙여 넣거나 아래 단어로 짧은 글을 시작해 보세요. 처음 눈에
+        띈 장면부터 다시 읽으며 달라진 인상까지 아홉 장의 평론으로 만나 보세요.
+        글 속 장면으로 <b>{title}</b> 카드도 새로 그립니다.
       </p>
       <div className="prompt">
         <div className="row">
@@ -141,10 +169,10 @@ export default function Writing({
       </div>
       <textarea
         aria-label="창작 글"
-        placeholder="떠오르는 장면을 200자 내외로 써 보세요."
+        placeholder="시나 소설, 에세이 한 편 또는 마음에 걸리는 대목을 들려주세요."
         rows={7}
         disabled={busy}
-        maxLength={1000}
+        aria-invalid={draft.length > maxManuscript}
         value={draft}
         onChange={(e) => {
           write(e.target.value);
@@ -153,22 +181,31 @@ export default function Writing({
       />
       <div className="row">
         <small>앞뒤 공백 제외 최소 100자</small>
-        <small>{draft.trim().length} / 1,000자</small>
+        <small>{draft.length.toLocaleString("ko-KR")} / 12,000자</small>
       </div>
+      {draft.length > maxManuscript && (
+        <p role="alert">읽어 볼 부분을 12,000자 이내로 골라 주세요.</p>
+      )}
       {config && !config.ready && (
         <p role="alert">
           지금은 AI 분석을 이용할 수 없습니다. 잠시 후 다시 시도해 주세요.
         </p>
       )}
       <small className="ai-note" id="writing-note">
-        분석을 시작하면 글, 유형, 사주 집계와 문체 가설(있는 경우)을 OpenAI에
-        보냅니다. 카드 생성 시에는 원화와 장면 묘사를 보냅니다. 입력과 응답은
-        모델 개선에 사용될 수 있으니 개인 정보나 비공개 원고는 제외해 주세요.
+        분석을 시작하면 글, 유형, 사주 집계와 첫 리포트의 인상(있는 경우)을
+        OpenAI에 보냅니다. 카드 생성 시에는 원화와 장면 묘사를 보냅니다. 입력과
+        응답은 모델 개선에 사용될 수 있으니 개인 정보나 비공개 원고는 제외해
+        주세요.
       </small>
       {!reading && (
         <button
           className="primary"
-          disabled={busy || !config?.ready || draft.trim().length < 100}
+          disabled={
+            busy ||
+            !config?.ready ||
+            draft.trim().length < 100 ||
+            draft.length > maxManuscript
+          }
           aria-describedby="writing-note"
           onClick={() => checkout.begin("writing", () => generate())}
         >
@@ -181,24 +218,72 @@ export default function Writing({
         {reading && (
           <section className="interpret">
             <div className="kicker">CLOSE READING</div>
-            <h2>문장 속의 창작자</h2>
-            <div className="reading-nav">
-              <a href="#revision">퇴고 실험</a>
-              <a href="#crossread">유형과 비교</a>
+            <h2>당신의 글을 두 번 읽고</h2>
+            <nav className="reading-nav" aria-label="작품 평론 목차">
+              {chapters.map((name, i) => (
+                <a key={name} href={"#chapter-" + (i + 1)}>
+                  {i + 1}. {name}
+                </a>
+              ))}
               <a href="#new-card">
                 {phase === "paint" ? "그림 생성 중…" : "개인화 카드"}
               </a>
-            </div>
-            <h3>글에서 읽은 특징</h3>
+            </nav>
+            <Chapter n={1} />
             <p>{reading.reading}</p>
-            {(
-              ["closeReading", "structure", "tension", "alternate"] as const
-            ).map((k) => (
-              <div key={k}>
-                <h3>{extraReading[k]}</h3>
-                <p>{reading[k]}</p>
+            <Chapter n={2} />
+            <Notes items={reading.themes} />
+            <h4>다른 쪽에서 읽어 본다면</h4>
+            <p>{reading.alternate}</p>
+            <Chapter n={3} />
+            <ol className="arc">
+              {reading.arc.map((item, i) => (
+                <li key={i}>
+                  <h4>{item.title}</h4>
+                  <p>{item.body}</p>
+                </li>
+              ))}
+            </ol>
+            <p>{reading.structure}</p>
+            <Chapter n={4} />
+            <Notes items={reading.voices} />
+            <Chapter n={5} />
+            <Notes items={reading.style} />
+            <h4>한 단어를 가려 보면</h4>
+            <p>{reading.closeReading}</p>
+            <Chapter n={6} />
+            <p>{reading.craft}</p>
+            <dl className="facets">
+              {facetKeys.map((k) => (
+                <div key={k}>
+                  <dt>{facets[k]}</dt>
+                  <dd>{emphasis[reading.profile[k]]}</dd>
+                </div>
+              ))}
+            </dl>
+            <h4>처음 떠올린 모습과 글에서 만난 모습</h4>
+            <p>{reading.comparison}</p>
+            {areaKeys.map((k) => (
+              <div className="compare" key={k}>
+                <h4>{areas[k]}</h4>
+                <div className={portrait ? "comparison-grid" : ""}>
+                  {portrait && (
+                    <div>
+                      <small>사주로 떠올린 모습</small>
+                      <p>{portrait[k]}</p>
+                    </div>
+                  )}
+                  <div>
+                    <small>작품을 읽고 나니</small>
+                    <p>{reading[k]}</p>
+                  </div>
+                </div>
               </div>
             ))}
+            <Chapter n={7} />
+            <h4>고쳐 써도 남겨 두고 싶은 것</h4>
+            <p>{reading.tension}</p>
+            <Notes items={reading.edits} />
             <div id="revision" className="revision">
               <h3>한 문장, 두 가지 선택</h3>
               {reading.passage ? (
@@ -225,31 +310,17 @@ export default function Writing({
               <p>{reading.practice}</p>
             </div>
 
-            <h3 id="crossread">사주와 실제 문장 비교</h3>
-            {portrait?.hypothesis && (
-              <div className="exercise">
-                <small>첫 리포트에서 세운 가설</small>
-                <p>{portrait.hypothesis}</p>
-              </div>
-            )}
-            <p>{reading.comparison}</p>
-            {areaKeys.map((k) => (
-              <div className="compare" key={k}>
-                <h4>{areas[k]}</h4>
-                <div className={portrait ? "comparison-grid" : ""}>
-                  {portrait && (
-                    <div>
-                      <small>사주에서 읽은 경향</small>
-                      <p>{portrait[k]}</p>
-                    </div>
-                  )}
-                  <div>
-                    <small>글에서 발견한 단서</small>
-                    <p>{reading[k]}</p>
-                  </div>
-                </div>
+            <Chapter n={8} />
+            {reading.books.map((book) => (
+              <div className="close-note" key={book.id}>
+                <h4>{shelf[book.id]}</h4>
+                <p>{book.similarity}</p>
+                <p>{book.contrast}</p>
               </div>
             ))}
+            <Chapter n={9} />
+            <p>{reading.afterword}</p>
+            <blockquote className="last-line">{reading.lastLine}</blockquote>
             <h3 id="new-card">글에서 카드로</h3>
             <p>{reading.scene}</p>
             <p>{reading.symbolism}</p>

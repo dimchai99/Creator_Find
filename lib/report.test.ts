@@ -1,3 +1,4 @@
+import { facetKeys } from "./critique.ts";
 import { accessCookie } from "./access.ts";
 process.env.CREATOR_ACCESS_SECRET = "test-access-secret".repeat(3);
 process.env.CREATOR_REFERRAL = "TESTCODE";
@@ -54,14 +55,36 @@ test("report and writing use only chart aggregates and exclude raw identity", as
       const body = JSON.parse(String(options.body));
       payloads.push(body);
       const fields = body.response_format.json_schema.schema.required;
+      const point = {
+        title: "다시 읽기",
+        quote: "원고에 없는 문장",
+        body: "가설과 판단 근거",
+      };
       return Response.json({
         usage: { prompt_tokens: 123, completion_tokens: 456 },
         choices: [
           {
             message: {
-              content: JSON.stringify(
-                Object.fromEntries(fields.map((k: string) => [k, "분석 결과"])),
-              ),
+              content: JSON.stringify({
+                ...Object.fromEntries(
+                  fields.map((k: string) => [k, "분석 결과"]),
+                ),
+                ...(fields.includes("themes")
+                  ? {
+                      themes: [point, { ...point, quote: "나무와 숲" }],
+                      style: [point],
+                      edits: [point],
+                      voices: [point],
+                      arc: [point, point],
+                      profile: Object.fromEntries(facetKeys.map((k) => [k, 1])),
+                      books: ["ted", "eco", "ted", "invalid"].map((id) => ({
+                        id,
+                        similarity: "공통점",
+                        contrast: "차이",
+                      })),
+                    }
+                  : {}),
+              }),
             },
           },
         ],
@@ -83,7 +106,7 @@ test("report and writing use only chart aggregates and exclude raw identity", as
           hypothesis: "원고의 장면 전환을 확인하기",
           action,
           chart,
-          text: "나무와 숲. ".repeat(20),
+          text: "나무와 숲. ".repeat(800),
         }),
       }),
     );
@@ -99,10 +122,7 @@ test("report and writing use only chart aggregates and exclude raw identity", as
     assert.equal(sent.includes("나무와 숲"), action === "read");
     assert.equal(JSON.parse(sent).유형의창작습관, lenses[6]);
     if (action === "read") {
-      assert.equal(
-        JSON.parse(sent).첫리포트가설,
-        "원고의 장면 전환을 확인하기",
-      );
+      assert.equal(JSON.parse(sent).첫인상, "원고의 장면 전환을 확인하기");
       assert.ok(
         Object.keys(extraReading).every((k) =>
           payloads
@@ -113,6 +133,10 @@ test("report and writing use only chart aggregates and exclude raw identity", as
       assert.equal(data.passage, undefined);
       assert.equal(data.versionA, undefined);
       assert.ok(data.closeReading);
+      assert.equal(data.themes[0].quote, "");
+      assert.equal(data.themes[1].quote, "나무와 숲");
+      assert.doesNotMatch(data.themes[0].body, /가설|판단 근거/);
+      assert.equal(data.books.length, 2);
     }
   }
 });
