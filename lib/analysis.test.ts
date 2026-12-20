@@ -1,3 +1,6 @@
+import { accessCookie } from "./access.ts";
+process.env.CREATOR_ACCESS_SECRET = "test-access-secret".repeat(3);
+process.env.CREATOR_REFERRAL = "TESTCODE";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -9,6 +12,7 @@ function send(data: object, source = origin) {
     new Request(origin + "/api/analyze", {
       method: "POST",
       headers: {
+        cookie: accessCookie(false).split(";")[0],
         host: "127.0.0.1:3000",
         origin: source,
         "Content-Type": "application/json",

@@ -88,6 +88,7 @@ export default function Joint({
   access,
   enabled,
   onRetry,
+  onStart,
   busy,
 }: {
   entries: { type: number; done: boolean }[];
@@ -97,6 +98,7 @@ export default function Joint({
   id: string;
   access: string;
   onRetry: () => void;
+  onStart: () => void;
   busy: boolean;
 }) {
   const r = joint?.report;
@@ -129,10 +131,20 @@ export default function Joint({
             ))}
           </div>
           <div role="status">
-            {!joint ? (
+            {!joint && entries.every((e) => e.done) ? (
+              <>
+                <p>
+                  두 글이 모두 완성됐어요. 한 사람만 추천코드를 인증하면 둘 다
+                  결과를 볼 수 있어요.
+                </p>
+                <button className="primary" disabled={busy} onClick={onStart}>
+                  궁합 분석과 공동 카드 만들기
+                </button>
+              </>
+            ) : !joint ? (
               <p>
                 {entries[seat].done
-                  ? "내 글을 완성했어요. 상대가 글을 완성하면 두 글을 함께 분석합니다."
+                  ? "내 글을 완성했어요. 상대가 글을 완성하면 궁합 분석을 시작할 수 있어요."
                   : "두 사람이 글을 완성하면 사주와 문장을 비교하고, 각 글의 소재를 한 장의 그림으로 엮어요."}
               </p>
             ) : joint.phase === "reading" ? (

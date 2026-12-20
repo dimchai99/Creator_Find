@@ -1,3 +1,6 @@
+import { accessCookie } from "./access.ts";
+process.env.CREATOR_ACCESS_SECRET = "test-access-secret".repeat(3);
+process.env.CREATOR_REFERRAL = "TESTCODE";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { calculate } from "./saju.ts";
@@ -70,6 +73,7 @@ test("report and writing use only chart aggregates and exclude raw identity", as
       new Request("http://localhost:3000/api/analyze", {
         method: "POST",
         headers: {
+          cookie: accessCookie(false).split(";")[0],
           Host: "localhost:3000",
           Origin: "http://localhost:3000",
           "Content-Type": "application/json",

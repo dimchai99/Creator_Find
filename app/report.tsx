@@ -13,6 +13,7 @@ import {
   type Interpretation,
 } from "../lib/report";
 import type { Birth, calculate } from "../lib/saju";
+import { useCheckout } from "./checkout";
 import Writing from "./writing";
 import "./report.css";
 type Result = ReturnType<typeof calculate>;
@@ -43,6 +44,7 @@ function Chart({ values, names }: { values: number[]; names: string[] }) {
   );
 }
 export default function Report({ r, b }: { r: Result; b: Birth }) {
+  const checkout = useCheckout();
   const [result, set] = useState<Interpretation>(),
     [busy, wait] = useState(false),
     [error, fail] = useState("");
@@ -229,8 +231,8 @@ export default function Report({ r, b }: { r: Result; b: Birth }) {
             <button
               className="primary"
               aria-describedby="report-note"
-              disabled={busy}
-              onClick={analyze}
+              disabled={busy || checkout.busy}
+              onClick={() => checkout.begin("report", analyze)}
             >
               <Sparkles size={18} />
               {busy
@@ -239,6 +241,7 @@ export default function Report({ r, b }: { r: Result; b: Birth }) {
                   ? "심층 분석 다시 시도"
                   : "AI 창작 기질 심층 분석"}
             </button>
+            {checkout.popup}
             {error && <p role="alert">{error}</p>}
           </section>
         ) : (

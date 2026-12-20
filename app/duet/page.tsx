@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { BookOpen, Copy, Feather, Check, Trash2 } from "lucide-react";
 import { names, motifs, strengths } from "../../lib/types";
+import { useCheckout } from "../checkout";
 import Joint, { type SharedResult } from "./joint";
 import "./duet.css";
 type Entry = {
@@ -88,6 +89,7 @@ function LinkCopy({ href, label }: { href: string; label: string }) {
 }
 function Desk({ fragment }: { fragment: string }) {
   const [id, key] = fragment.split(".");
+  const checkout = useCheckout();
   const [room, setRoom] = useState<Room>(),
     [draft, edit] = useState<{ text: string; version: number }>(),
     [failure, fail] = useState(""),
@@ -149,28 +151,52 @@ function Desk({ fragment }: { fragment: string }) {
   const changed = draft && draft.version !== mine.version;
   const value = draft?.text ?? mine.text;
   const url = room.shareOrigin + "/duet#" + id + "." + room.invite;
-  async function submit(remove = false, done = false, retry = false) {
+  function unlock(saved: Room, retry = false) {
+    checkout.begin(
+      retry && saved.joint?.report ? "retry" : "duet",
+      async () => {
+        wait(true);
+        fail("");
+        try {
+          accept(
+            await request(id, key, retry ? "retry" : "start", {
+              revision: saved.revision,
+              run: saved.joint?.run,
+            }),
+          );
+        } catch (e) {
+          fail(
+            e instanceof RoomError && e.status === 409
+              ? "방의 상태가 바뀌었어요. 최신 결과를 확인해 주세요."
+              : e instanceof RoomError
+                ? e.message
+                : "연결을 확인하고 다시 시도해 주세요.",
+          );
+        } finally {
+          wait(false);
+        }
+      },
+    );
+  }
+  async function submit(remove = false, done = false) {
     wait(true);
     fail("");
     try {
-      const next = await request(
-        id,
-        key,
-        remove ? "delete" : retry ? "retry" : "save",
-        {
-          done,
-          run: retry ? room?.joint?.run : undefined,
-          text: remove || retry ? undefined : value,
-          version: draft?.version ?? mine.version,
-        },
-      );
+      const next = await request(id, key, remove ? "delete" : "save", {
+        done,
+
+        text: remove ? undefined : value,
+        version: draft?.version ?? mine.version,
+      });
       if (remove) {
         edit(undefined);
         close("글쓰기 방과 두 사람의 글을 삭제했어요.");
         return;
       }
       accept(next);
-      if (!retry) edit(undefined);
+      edit(undefined);
+      if (done && next.entries.every((e) => e.done) && !next.joint)
+        unlock(next);
     } catch (e) {
       fail(
         e instanceof RoomError
@@ -217,9 +243,9 @@ function Desk({ fragment }: { fragment: string }) {
       )}
       {room.canAnalyze && (
         <p className="duet-info">
-          두 사람 모두 <b>글 완성하기</b>를 누르면 AI가 창작 궁합과 공동 카드를
-          만듭니다. 글만 저장하면 상대에게만 공유됩니다. 완성 후 원고를 다시
-          저장하면 기존 결과가 지워지니 먼저 카드를 내려받으세요.
+          두 사람이 <b>글 완성하기</b>를 누르면 한 사람의 추천코드로 창작 궁합과
+          공동 카드를 만들 수 있어요. 글만 저장하면 상대에게만 공유됩니다. 완성
+          후 원고를 다시 저장하면 기존 결과가 지워지니 먼저 카드를 내려받으세요.
         </p>
       )}
       <div className="duet-grid">
@@ -296,7 +322,7 @@ function Desk({ fragment }: { fragment: string }) {
                 {room.canAnalyze && (
                   <>
                     <small className="ai-note" id="joint-note">
-                      두 글이 완성되면 원고와 유형, 일간·오행·십신 집계, 원화와
+                      분석을 시작하면 원고와 유형, 일간·오행·십신 집계, 원화와
                       장면 묘사를 OpenAI에 보냅니다. 모델 개선에 쓰일 수 있으니
                       개인 정보와 비공개 원고는 제외하세요.
                     </small>
@@ -352,6 +378,7 @@ function Desk({ fragment }: { fragment: string }) {
         ))}
       </div>
       {failure && <p role="alert">{failure}</p>}
+      {checkout.popup}
       <Joint
         id={id}
         access={key}
@@ -359,8 +386,9 @@ function Desk({ fragment }: { fragment: string }) {
         enabled={room.canAnalyze}
         seat={room.seat}
         joint={room.joint}
-        onRetry={() => submit(false, false, true)}
-        busy={busy || !!draft}
+        onRetry={() => unlock(room, true)}
+        onStart={() => unlock(room)}
+        busy={busy || checkout.busy || !!draft}
       />
       <div className="duet-bottom">
         <span role="status">

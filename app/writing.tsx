@@ -15,6 +15,7 @@ const prompts = [
     "로버트 프로스트, 「눈 내리는 저녁 숲가에 멈춰 서서」",
   ],
 ];
+import { useCheckout } from "./checkout";
 import { extraReading } from "../lib/editorial";
 type Reading = Record<keyof typeof extraReading, string> &
   Pick<Interpretation, keyof typeof areas> & {
@@ -36,6 +37,7 @@ export default function Writing({
   chart: { stem: string; totals: number[]; counts: number[] };
   portrait?: Interpretation;
 }) {
+  const checkout = useCheckout();
   const [index, choose] = useState(0),
     [draft, write] = useState(""),
     [phase, setPhase] = useState(""),
@@ -109,7 +111,7 @@ export default function Writing({
       setPhase("");
     }
   }
-  const busy = !!phase,
+  const busy = !!phase || checkout.busy,
     [words, quote, source] = prompts[index];
   return (
     <div className="box writing">
@@ -168,12 +170,13 @@ export default function Writing({
           className="primary"
           disabled={busy || !config?.ready || draft.trim().length < 100}
           aria-describedby="writing-note"
-          onClick={() => generate()}
+          onClick={() => checkout.begin("writing", () => generate())}
         >
           <Sparkles size={19} />
-          {busy ? "문장을 읽고 있어요…" : "글 심층 분석하고 내 카드 만들기"}
+          {phase ? "문장을 읽고 있어요…" : "글 심층 분석하고 내 카드 만들기"}
         </button>
       )}
+      {checkout.popup}
       <div aria-live="polite">
         {reading && (
           <section className="interpret">
@@ -281,7 +284,8 @@ export default function Writing({
               <button
                 className="outline"
                 aria-describedby="writing-note"
-                onClick={() => generate(reading)}
+                disabled={checkout.busy}
+                onClick={() => checkout.begin("paint", () => generate(reading))}
               >
                 <RefreshCw size={17} />
                 그림만 다시 생성하기

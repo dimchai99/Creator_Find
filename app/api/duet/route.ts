@@ -1,3 +1,4 @@
+import { hasAccess, paymentRequired } from "../../../lib/access.ts";
 import { after } from "next/server";
 import { cloud, published, quota } from "../../../lib/cloud.ts";
 import { createHash, randomBytes } from "node:crypto";
@@ -153,7 +154,19 @@ export async function POST(req: Request) {
         });
       }
       const next = { ...row };
-      if (action === "retry") {
+      if (action === "start") {
+        if (
+          !row.firstDone ||
+          !row.secondDone ||
+          !row.charts ||
+          row.joint ||
+          body.revision !== row.revision
+        )
+          return conflict();
+        if (!hasAccess(req)) return paymentRequired();
+        next.joint = begin();
+      } else if (action === "retry") {
+        if (!hasAccess(req)) return paymentRequired();
         if (
           !row.joint ||
           row.joint.run !== body.run ||
@@ -194,7 +207,10 @@ export async function POST(req: Request) {
             secondVersion: version + 1,
             secondDone: done,
           });
-        next.joint = next.firstDone && next.secondDone ? begin() : undefined;
+        next.joint =
+          next.firstDone && next.secondDone && hasAccess(req)
+            ? begin()
+            : undefined;
       } else return error("올바르지 않은 요청입니다.");
       if (!(await updateRoom(id, snap, next))) continue;
       const run = next.joint?.run;

@@ -1,3 +1,4 @@
+import { hasAccess, paymentRequired } from "../../../lib/access.ts";
 import {
   lenses,
   nuances,
@@ -91,6 +92,7 @@ export async function POST(req: Request) {
   if (!key) return fail("AI 서비스가 준비되지 않았습니다.", 503);
   if (!Number.isInteger(id) || id < 1 || id > 25)
     return fail("유형을 확인해 주세요.");
+  if (!hasAccess(req)) return paymentRequired();
   const group = (id - 1) % 5,
     element = Math.floor((id - 1) / 5);
   const title = motifs[element] + "의 " + names[element][group];
