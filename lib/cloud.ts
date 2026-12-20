@@ -14,7 +14,8 @@ export async function readPrivate<T>(path: string) {
   if (!item || item.statusCode !== 200) return null;
   return {
     data: (await new Response(item.stream).json()) as T,
-    tag: item.blob.etag,
+    // Compressed GETs return a weak tag. Blob conditional writes expect the storage ETag.
+    tag: item.blob.etag.replace(/^W\//, ""),
   };
 }
 export async function writePrivate(path: string, data: unknown, tag?: string) {
