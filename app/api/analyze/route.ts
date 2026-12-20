@@ -206,7 +206,7 @@ export async function POST(req: Request) {
       )
         return fail("분석이 불완전합니다. 다시 시도해 주세요.", 502);
       if (report) {
-        result.hypothesis = cleanVoice(result.hypothesis);
+        for (const k of reportFields) result[k] = cleanVoice(result[k]);
         return json(result, 200, metering(data.usage));
       }
       if (compare && !refine(result, text))

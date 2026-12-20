@@ -15,15 +15,13 @@ const prompts = [
     "로버트 프로스트, 「눈 내리는 저녁 숲가에 멈춰 서서」",
   ],
 ];
+import { Portrait, Fold } from "./portrait";
 import { useCheckout } from "./checkout";
 import { extraReading } from "../lib/editorial";
 import {
   type Critique,
   type Point,
   chapters,
-  facets,
-  facetKeys,
-  emphasis,
   shelf,
   maxManuscript,
 } from "../lib/critique";
@@ -35,14 +33,6 @@ function Notes({ items }: { items: Point[] }) {
       <p>{item.body}</p>
     </div>
   ));
-}
-function Chapter({ n }: { n: number }) {
-  return (
-    <h3 className="chapter" id={"chapter-" + n}>
-      <small>{String(n).padStart(2, "0")}</small>
-      {chapters[n - 1]}
-    </h3>
-  );
 }
 type Reading = Critique &
   Record<keyof typeof extraReading, string> &
@@ -120,6 +110,9 @@ export default function Writing({
           })
         ).json()) as Reading;
         setReading(result);
+        requestAnimationFrame(() =>
+          document.getElementById("writing-portrait")?.focus(),
+        );
       }
       setPhase("paint");
       const res = await request({
@@ -217,110 +210,113 @@ export default function Writing({
       <div aria-live="polite">
         {reading && (
           <section className="interpret">
-            <div className="kicker">CLOSE READING</div>
-            <h2>당신의 글을 두 번 읽고</h2>
-            <nav className="reading-nav" aria-label="작품 평론 목차">
-              {chapters.map((name, i) => (
-                <a key={name} href={"#chapter-" + (i + 1)}>
-                  {i + 1}. {name}
-                </a>
-              ))}
-              <a href="#new-card">
-                {phase === "paint" ? "그림 생성 중…" : "개인화 카드"}
-              </a>
-            </nav>
-            <Chapter n={1} />
-            <p>{reading.reading}</p>
-            <Chapter n={2} />
-            <Notes items={reading.themes} />
-            <h4>다른 쪽에서 읽어 본다면</h4>
-            <p>{reading.alternate}</p>
-            <Chapter n={3} />
-            <ol className="arc">
-              {reading.arc.map((item, i) => (
-                <li key={i}>
-                  <h4>{item.title}</h4>
-                  <p>{item.body}</p>
-                </li>
-              ))}
-            </ol>
-            <p>{reading.structure}</p>
-            <Chapter n={4} />
-            <Notes items={reading.voices} />
-            <Chapter n={5} />
-            <Notes items={reading.style} />
-            <h4>한 단어를 가려 보면</h4>
-            <p>{reading.closeReading}</p>
-            <Chapter n={6} />
-            <p>{reading.craft}</p>
-            <dl className="facets">
-              {facetKeys.map((k) => (
-                <div key={k}>
-                  <dt>{facets[k]}</dt>
-                  <dd>{emphasis[reading.profile[k]]}</dd>
-                </div>
-              ))}
-            </dl>
-            <h4>처음 떠올린 모습과 글에서 만난 모습</h4>
-            <p>{reading.comparison}</p>
-            {areaKeys.map((k) => (
-              <div className="compare" key={k}>
-                <h4>{areas[k]}</h4>
-                <div className={portrait ? "comparison-grid" : ""}>
-                  {portrait && (
+            <div id="writing-portrait" tabIndex={-1}>
+              <Portrait
+                copy={reading}
+                profile={reading.profile}
+                title={title}
+                image={picture || "/types/" + id + ".png"}
+                caption="작품으로 읽는 창작자"
+              />
+            </div>
+            <a className="solo-jump" href="#new-card">
+              {phase === "paint"
+                ? "개인화 카드 그리는 중…"
+                : "개인화 카드 보기 ↓"}
+            </a>
+            <Fold n={1} title={chapters[0]}>
+              <p>{reading.reading}</p>
+            </Fold>
+            <Fold n={2} title={chapters[1]}>
+              <Notes items={reading.themes} />
+              <h4>다른 쪽에서 읽어 본다면</h4>
+              <p>{reading.alternate}</p>
+            </Fold>
+            <Fold n={3} title={chapters[2]}>
+              <ol className="arc">
+                {reading.arc.map((item, i) => (
+                  <li key={i}>
+                    <h4>{item.title}</h4>
+                    <p>{item.body}</p>
+                  </li>
+                ))}
+              </ol>
+              <p>{reading.structure}</p>
+            </Fold>
+            <Fold n={4} title={chapters[3]}>
+              <Notes items={reading.voices} />
+            </Fold>
+            <Fold n={5} title={chapters[4]}>
+              <Notes items={reading.style} />
+              <h4>한 단어를 가려 보면</h4>
+              <p>{reading.closeReading}</p>
+            </Fold>
+            <Fold n={6} title={chapters[5]}>
+              <p>{reading.craft}</p>
+
+              <h4>처음 떠올린 모습과 글에서 만난 모습</h4>
+              <p>{reading.comparison}</p>
+              {areaKeys.map((k) => (
+                <div className="compare" key={k}>
+                  <h4>{areas[k]}</h4>
+                  <div className={portrait ? "comparison-grid" : ""}>
+                    {portrait && (
+                      <div>
+                        <small>사주로 떠올린 모습</small>
+                        <p>{portrait[k]}</p>
+                      </div>
+                    )}
                     <div>
-                      <small>사주로 떠올린 모습</small>
-                      <p>{portrait[k]}</p>
+                      <small>작품을 읽고 나니</small>
+                      <p>{reading[k]}</p>
                     </div>
-                  )}
-                  <div>
-                    <small>작품을 읽고 나니</small>
-                    <p>{reading[k]}</p>
                   </div>
                 </div>
+              ))}
+            </Fold>
+            <Fold n={7} title={chapters[6]}>
+              <h4>고쳐 써도 남겨 두고 싶은 것</h4>
+              <p>{reading.tension}</p>
+              <Notes items={reading.edits} />
+              <div id="revision" className="revision">
+                <h3>한 문장, 두 가지 선택</h3>
+                {reading.passage ? (
+                  <>
+                    {(["passage", "versionA", "versionB"] as const).map((k) => (
+                      <div key={k}>
+                        <small>
+                          {k !== "passage" && reading[k] === reading.passage
+                            ? (k === "versionA" ? "A" : "B") + " · 원문 유지"
+                            : extraReading[k]}
+                        </small>
+                        <blockquote>{reading[k]}</blockquote>
+                      </div>
+                    ))}
+                    <h4>{extraReading.tradeoff}</h4>
+                    <p>{reading.tradeoff}</p>
+                  </>
+                ) : (
+                  <p>
+                    원문과 정확히 일치하는 인용을 찾지 못해 예문은 생략했어요.
+                  </p>
+                )}
+                <h4>다음 글을 위한 연습</h4>
+                <p>{reading.practice}</p>
               </div>
-            ))}
-            <Chapter n={7} />
-            <h4>고쳐 써도 남겨 두고 싶은 것</h4>
-            <p>{reading.tension}</p>
-            <Notes items={reading.edits} />
-            <div id="revision" className="revision">
-              <h3>한 문장, 두 가지 선택</h3>
-              {reading.passage ? (
-                <>
-                  {(["passage", "versionA", "versionB"] as const).map((k) => (
-                    <div key={k}>
-                      <small>
-                        {k !== "passage" && reading[k] === reading.passage
-                          ? (k === "versionA" ? "A" : "B") + " · 원문 유지"
-                          : extraReading[k]}
-                      </small>
-                      <blockquote>{reading[k]}</blockquote>
-                    </div>
-                  ))}
-                  <h4>{extraReading.tradeoff}</h4>
-                  <p>{reading.tradeoff}</p>
-                </>
-              ) : (
-                <p>
-                  원문과 정확히 일치하는 인용을 찾지 못해 예문은 생략했어요.
-                </p>
-              )}
-              <h4>다음 글을 위한 연습</h4>
-              <p>{reading.practice}</p>
-            </div>
-
-            <Chapter n={8} />
-            {reading.books.map((book) => (
-              <div className="close-note" key={book.id}>
-                <h4>{shelf[book.id]}</h4>
-                <p>{book.similarity}</p>
-                <p>{book.contrast}</p>
-              </div>
-            ))}
-            <Chapter n={9} />
-            <p>{reading.afterword}</p>
-            <blockquote className="last-line">{reading.lastLine}</blockquote>
+            </Fold>
+            <Fold n={8} title={chapters[7]}>
+              {reading.books.map((book) => (
+                <div className="close-note" key={book.id}>
+                  <h4>{shelf[book.id]}</h4>
+                  <p>{book.similarity}</p>
+                  <p>{book.contrast}</p>
+                </div>
+              ))}
+            </Fold>
+            <Fold n={9} title={chapters[8]}>
+              <p>{reading.afterword}</p>
+              <blockquote className="last-line">{reading.lastLine}</blockquote>
+            </Fold>
             <h3 id="new-card">글에서 카드로</h3>
             <p>{reading.scene}</p>
             <p>{reading.symbolism}</p>

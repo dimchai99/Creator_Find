@@ -14,6 +14,8 @@ import {
 } from "../lib/report";
 import type { Birth, calculate } from "../lib/saju";
 import { useCheckout } from "./checkout";
+import { Portrait, Fold } from "./portrait";
+import { strengths } from "../lib/types";
 import Writing from "./writing";
 import "./report.css";
 type Result = ReturnType<typeof calculate>;
@@ -90,10 +92,32 @@ export default function Report({ r, b }: { r: Result; b: Birth }) {
       wait(false);
     }
   }
+  useEffect(() => {
+    let closed: HTMLDetailsElement[] = [];
+    const expand = () => {
+      closed = Array.from(
+        page.current?.querySelectorAll<HTMLDetailsElement>(
+          "details:not([open])",
+        ) ?? [],
+      );
+      closed.forEach((el) => (el.open = true));
+    };
+    const restore = () => {
+      closed.forEach((el) => (el.open = false));
+      closed = [];
+    };
+    window.addEventListener("beforeprint", expand);
+    window.addEventListener("afterprint", restore);
+    return () => {
+      window.removeEventListener("beforeprint", expand);
+      window.removeEventListener("afterprint", restore);
+    };
+  }, []);
   function save() {
     if (!page.current) return;
     const clone = page.current.cloneNode(true) as HTMLElement;
     clone.querySelectorAll(".no-paper").forEach((el) => el.remove());
+    clone.querySelectorAll("details").forEach((el) => (el.open = true));
     clone.style.position = "absolute";
     clone.style.left = "-10000px";
     document.body.appendChild(clone);
@@ -125,18 +149,36 @@ export default function Report({ r, b }: { r: Result; b: Birth }) {
             PDF 저장 / 인쇄
           </button>
         </div>
-        <div className="folio-head">
-          <div className="kicker">CREATOR REPORT　Nº {two(r.id)}</div>
-          <h2>
-            {b.name.trim() ? b.name.trim() + " 님의" : "나의"} 창작 리포트
-          </h2>
-          <p>
-            {r.title}　·　{issued} 발행
-          </p>
+        <div
+          id={result ? "portrait" : undefined}
+          tabIndex={-1}
+          key={result ? "ai" : "base"}
+        >
+          <Portrait
+            counts={r.counts}
+            image={"/types/" + r.id + ".png"}
+            title={r.title}
+            caption={
+              (b.name.trim() ? b.name.trim() + " 님의 " : "나의 ") +
+              "창작 리포트 · " +
+              issued
+            }
+            copy={
+              result ?? {
+                headline: r.title,
+                subtitle: strengths[r.g],
+                portraitLine: [
+                  "당신은 익숙한 이야기에도 자기만의 질문을 던지는 사람이에요.",
+                  "당신은 스쳐 가는 감각을 붙잡아 장면으로 옮기는 사람이에요.",
+                  "당신은 아이디어를 독자의 손에 닿는 작품으로 완성하는 사람이에요.",
+                  "당신은 흩어진 장면 사이에서 이야기의 질서를 찾는 사람이에요.",
+                  "당신은 낯선 것을 오래 들여다보고 자기 언어로 다시 풀어내는 사람이에요.",
+                ][r.g],
+              }
+            }
+          />
         </div>
-        <section className="leaf">
-          <div className="folio-index">01　/　命式</div>
-          <h3>만세력 사주팔자</h3>
+        <Fold n={1} title="만세력 사주팔자">
           <p>
             태어난 연·월·일·시를 두 글자씩 짝지어 나타낸 표를 명식이라고 해요.
             일주 위쪽에 있는 일간{" "}
@@ -185,10 +227,8 @@ export default function Report({ r, b }: { r: Result; b: Birth }) {
               ? "한국 표준시 입력값을 사용하며 진태양시 보정은 하지 않습니다."
               : "시간을 몰라 정오의 연·월·일주로 계산하고 시주는 제외했어요."}
           </small>
-        </section>
-        <section className="leaf">
-          <div className="folio-index">02　/　五行 · 十神</div>
-          <h3>오행과 십신 분포</h3>
+        </Fold>
+        <Fold n={2} title="오행과 십신 분포">
           <div className="chart-grid">
             <div>
               <b>오행</b>
@@ -215,7 +255,7 @@ export default function Report({ r, b }: { r: Result; b: Birth }) {
             선택해요. 비율은 글자 수의 비중으로, 능력 점수나 운세 확률은
             아닙니다.
           </small>
-        </section>
+        </Fold>
         {!result ? (
           <section className="leaf no-paper">
             <h3>내가 이야기를 만드는 방식</h3>
@@ -246,16 +286,12 @@ export default function Report({ r, b }: { r: Result; b: Birth }) {
           </section>
         ) : (
           <>
-            <section className="leaf" id="portrait" tabIndex={-1}>
-              <div className="folio-index">03　/　AI 성격 해석</div>
-              <h3>{result.headline}</h3>
+            <Fold n={3} title="성격과 창작 기질">
               <p>{result.personality}</p>
               <h4>{sections.balance}</h4>
               <p>{result.balance}</p>
-            </section>
-            <section className="leaf">
-              <div className="folio-index">04　/　유형별 심층 분석</div>
-              <h3>{r.title} · 나의 작업 방식</h3>
+            </Fold>
+            <Fold n={4} title="나의 작업 방식">
               {personalKeys.map((k) => (
                 <div
                   key={k}
@@ -265,10 +301,8 @@ export default function Report({ r, b }: { r: Result; b: Birth }) {
                   <p>{result[k]}</p>
                 </div>
               ))}
-            </section>
-            <section className="leaf">
-              <div className="folio-index">05　/　창작 과정</div>
-              <h3>시선이 작품이 되기까지</h3>
+            </Fold>
+            <Fold n={5} title="시선이 작품이 되기까지">
               {areaKeys.map((k, i) => (
                 <div className="essay" key={k}>
                   <h4>
@@ -278,10 +312,8 @@ export default function Report({ r, b }: { r: Result; b: Birth }) {
                   <p>{result[k]}</p>
                 </div>
               ))}
-            </section>
-            <section className="leaf">
-              <div className="folio-index">06　/　창작 루틴</div>
-              <h3>하루의 작업을 나누는 법</h3>
+            </Fold>
+            <Fold n={6} title="하루의 작업을 나누는 법">
               {periodsList.map((k) => (
                 <div key={k} className="essay">
                   <h4>{periods[k]}</h4>
@@ -302,7 +334,7 @@ export default function Report({ r, b }: { r: Result; b: Birth }) {
                   PDF 저장 / 인쇄
                 </button>
               </div>
-            </section>
+            </Fold>
           </>
         )}
         <p className="colophon">

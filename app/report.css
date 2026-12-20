@@ -322,9 +322,7 @@
   .byline {
     break-inside: avoid;
   }
-  #portrait {
-    break-before: page;
-  }
+
   .chart-grid {
     grid-template-columns: 1fr 1fr;
   }
@@ -345,18 +343,6 @@
   .chart-grid > div {
     padding: 12px;
   }
-}
-.reading-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  font-size: 14px;
-  color: #795823;
-  border-block: 1px solid var(--line);
-  padding: 14px 0;
-}
-.reading-nav a:hover {
-  text-decoration: underline;
 }
 .interpret :is(h3, .revision)[id] {
   scroll-margin-top: 20px;
@@ -454,4 +440,190 @@
 .facets dd {
   margin: 0;
   color: #795823;
+}
+
+.solo {
+  --accent: #925c1b;
+  --tint: #f7f1e2;
+  text-align: center;
+  padding: 32px 0 24px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.solo.ink {
+  --accent: #286357;
+  --tint: #eaf2ef;
+}
+.solo .kicker {
+  justify-content: center;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+}
+.solo h2 {
+  font: 600 clamp(28px, 4vw, 44px)/1.38 var(--serif);
+  letter-spacing: -0.045em;
+  margin: 14px 0 8px;
+  text-wrap: balance;
+}
+.solo .solo-sub {
+  font: 500 clamp(16px, 2vw, 20px)/1.6 var(--serif);
+  color: var(--accent);
+  margin: 0 auto 22px;
+  text-wrap: balance;
+}
+.solo-person {
+  display: grid;
+  grid-template-columns: clamp(62px, 9vw, 90px) 1fr;
+  align-items: center;
+  gap: clamp(14px, 3vw, 26px);
+  background: var(--tint);
+  padding: clamp(14px, 3vw, 24px);
+  border-radius: 12px;
+  text-align: left;
+}
+.solo-person img {
+  width: 100%;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px #33210c24;
+}
+.solo-person small {
+  color: var(--accent);
+  font-weight: 600;
+}
+.solo-person p {
+  font: 600 clamp(16px, 2.3vw, 21px)/1.65 var(--serif);
+  margin: 5px 0 0;
+}
+.solo-chart {
+  margin-top: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: clamp(12px, 3vw, 26px);
+  background: #fffdf8;
+}
+.solo .solo-chart h3 {
+  font: 600 clamp(19px, 3vw, 24px)/1.5 var(--serif);
+  margin: 0 0 6px;
+  color: var(--accent);
+}
+.solo-chart small {
+  color: #655f54;
+  line-height: 1.6;
+}
+.solo-chart dl {
+  margin: 18px 0 0;
+  font-size: 15px;
+}
+.solo-chart dl > div {
+  display: grid;
+  grid-template-columns: 9em 1fr;
+  align-items: center;
+  min-height: 39px;
+  text-align: left;
+}
+.solo-chart dt small {
+  margin-left: 4px;
+}
+.solo-chart dd {
+  display: grid;
+  grid-template-columns: 1fr 3em;
+  align-items: center;
+  text-align: right;
+  margin: 0;
+  font-size: 14px;
+  color: var(--accent);
+}
+.ink .solo-chart dd {
+  grid-template-columns: 1fr 9em;
+}
+.solo-bar,
+.solo-bar i {
+  display: block;
+  border-radius: 8px;
+  background: #eae5da;
+  height: 10px;
+}
+.solo-bar i {
+  background: var(--accent);
+}
+.solo-fold {
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+.solo-fold summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  list-style: none;
+  font: 600 clamp(16px, 2vw, 20px)/1.55 var(--serif);
+  padding: 20px 0;
+  color: #513e22;
+}
+.solo-fold summary::-webkit-details-marker {
+  display: none;
+}
+.solo-fold summary span {
+  color: #946d2a;
+  font: 16px Georgia;
+}
+.solo-fold summary::after {
+  content: "+";
+  margin-left: auto;
+  color: #875f22;
+}
+.solo-fold[open] > summary::after {
+  content: "−";
+}
+.solo-fold .fold-body {
+  padding: 0 0 22px;
+}
+.solo-jump {
+  display: block;
+  text-align: center;
+  font-size: 15px;
+  margin: 0 0 24px;
+  color: #286357;
+}
+#portrait,
+#writing-portrait {
+  scroll-margin-top: 16px;
+  outline: none;
+}
+@media (max-width: 560px) {
+  .solo-chart dl {
+    font-size: 13px;
+  }
+  .solo-chart dl > div {
+    grid-template-columns: 6.7em 1fr;
+  }
+  .solo-chart dd {
+    font-size: 12px;
+  }
+  .solo-chart dt small {
+    display: block;
+    margin: 0;
+  }
+  .ink .solo-chart dd {
+    grid-template-columns: 1fr minmax(4em, 7em);
+    gap: 5px;
+  }
+  .solo-fold summary {
+    gap: 9px;
+  }
+}
+@media print {
+  .solo {
+    padding: 0 0 14px;
+  }
+  .solo-chart,
+  .solo-person {
+    break-inside: avoid;
+  }
+  .solo-fold summary {
+    break-after: avoid;
+  }
+  .solo-fold summary::after {
+    display: none;
+  }
 }

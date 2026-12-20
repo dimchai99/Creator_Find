@@ -34,6 +34,9 @@ export const nuances = [
   "새 자료를 자기 언어로 소화하는 방식",
 ];
 export const extraReading = {
+  headline: "큰 제목",
+  subtitle: "부제",
+  portraitLine: "당신은 이런 사람",
   craft: "창작 성향",
   afterword: "작품 평론",
   lastLine: "한 줄 평",
