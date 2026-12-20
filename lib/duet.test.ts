@@ -88,6 +88,8 @@ test(
               axisKeys.map((k) => [
                 k,
                 {
+                  posA: 0,
+                  posB: 4,
                   quoteA: "종이배",
                   quoteB: "찬 바람",
                   a: "가설",
@@ -131,6 +133,8 @@ test(
     assert.equal(failed.data.joint?.report?.secondQuote, "");
     assert.equal(failed.data.joint?.report?.parallels?.rhythm.a, "첫인상");
     assert.ok(failed.data.joint?.report?.fusion);
+    assert.equal(failed.data.joint?.report?.parallels?.attention.posA, 0);
+    assert.equal(failed.data.joint?.report?.parallels?.attention.posB, 4);
     assert.equal(failed.data.joint?.report?.parallels?.attention.quoteA, "");
     assert.equal(
       failed.data.joint?.report?.parallels?.attention.quoteB,

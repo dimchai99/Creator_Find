@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Download, Sparkles, RotateCw } from "lucide-react";
-import { axes, axisKeys } from "../../lib/duet-reading";
+import { axes, axisKeys, poles } from "../../lib/duet-reading";
 import type { DuetReading } from "../../lib/duet-ai";
 import { motifs, names } from "../../lib/types";
 export type SharedResult = {
@@ -18,7 +18,50 @@ const headings = {
   exercise: "30분 합작 실험",
 };
 
+function Scale({
+  axis,
+  values,
+}: {
+  axis: keyof typeof axes;
+  values: (number | undefined)[];
+}) {
+  const [left, right] = poles[axis];
+  const descriptions = [
+    "읽기 어려움",
+    left + " 쪽",
+    left + "에 조금 가까움",
+    "두 방식이 비슷함",
+    right + "에 조금 가까움",
+    right + " 쪽",
+  ];
+  return (
+    <span
+      className="scale"
+      role="img"
+      aria-label={values
+        .map((v, i) => (i ? "B" : "A") + " " + descriptions[v ?? 0])
+        .join(", ")}
+    >
+      <span>{left}</span>
+      <span className="track">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <span className="stop" key={n}>
+            {values.map((v, i) =>
+              v === n ? (
+                <b className={i ? "mark-b" : "mark-a"} key={i}>
+                  {i ? "B" : "A"}
+                </b>
+              ) : null,
+            )}
+          </span>
+        ))}
+      </span>
+      <span>{right}</span>
+    </span>
+  );
+}
 function Comparison({ r, seat }: { r: DuetReading; seat: number }) {
+  const graph = r.parallels?.attention.posA !== undefined;
   const label = (i: number) =>
     "작가 " + (i ? "B" : "A") + " · " + (seat === i ? "나" : "상대");
   const pair = (a: string, b: string, quotes?: string[]) => (
@@ -42,45 +85,80 @@ function Comparison({ r, seat }: { r: DuetReading; seat: number }) {
     <div className="comparison">
       {r.parallels && (
         <>
+          <div className="traits">
+            <h3>{graph ? "두 글의 창작 성향" : "두 글을 나란히 읽으면"}</h3>
+            {graph && (
+              <>
+                <div className="legend">
+                  <span>{label(0)}</span>
+                  <span>{label(1)}</span>
+                </div>
+                <small>
+                  이번 글에서 더 자주 느껴지는 쪽에 표시했어요. 항목을 누르면 글
+                  속 표현을 볼 수 있어요.
+                </small>
+              </>
+            )}
+            {axisKeys.map((k) => {
+              const row = r.parallels![k];
+              return (
+                <details className="axis" key={k}>
+                  <summary>
+                    <span className="axis-name">{axes[k]}</span>
+                    {graph && <Scale axis={k} values={[row.posA, row.posB]} />}
+                    {graph && (!row.posA || !row.posB) && (
+                      <small>
+                        {!row.posA && !row.posB
+                          ? "두 글 모두"
+                          : !row.posA
+                            ? "A"
+                            : "B"}{" "}
+                        · 이 글만으로는 알기 어려워요
+                      </small>
+                    )}
+                  </summary>
+                  {pair(row.a, row.b, [row.quoteA, row.quoteB])}
+                  <p>{row.bridge}</p>
+                </details>
+              );
+            })}
+          </div>
           <h3>두 사람이 함께 붙잡은 질문</h3>
           <p>{r.kinship}</p>
-          <h3>두 글을 나란히 읽으면</h3>
-          {axisKeys.map((k, i) => {
-            const row = r.parallels![k];
-            return (
-              <section className="axis" key={k}>
-                <h4>
-                  <small>0{i + 1}</small>
-                  {axes[k]}
-                </h4>
-                {pair(row.a, row.b, [row.quoteA, row.quoteB])}
-                <p>{row.bridge}</p>
-              </section>
-            );
-          })}
         </>
       )}
-      {essay("contrast")}
-      {essay("chemistry")}
-      {r.fusion && (
+      {r.synergy && (
         <>
-          <h3>같은 소재, 두 가지 문체</h3>
-          <small>두 글의 특징을 살려 AI가 새로 쓴 예문입니다.</small>
-          <h4>{r.theme}</h4>
-          {pair(r.sampleA!, r.sampleB!)}
-          <div className="fusion">
-            <strong>두 사람이 함께 쓴다면 · 합작 예문</strong>
-            <p>{r.fusion}</p>
-          </div>
           <h3>함께 쓸 때 비로소 생기는 것</h3>
           <p>{r.synergy}</p>
-          <h3>서로에게서 배울 한 가지</h3>
-          {pair(r.learnA!, r.learnB!)}
         </>
       )}
-      {essay("friction")}
-      {essay("division")}
-      {essay("exercise")}
+      <details className="fold">
+        <summary>문체와 사주 비교</summary>
+        {essay("contrast")}
+        {essay("chemistry")}
+      </details>
+      {r.fusion && (
+        <>
+          <details className="fold">
+            <summary>같은 소재, 두 가지 문체와 합작 예문</summary>
+            <small>두 글의 특징을 살려 AI가 새로 쓴 예문입니다.</small>
+            <h4>{r.theme}</h4>
+            {pair(r.sampleA!, r.sampleB!)}
+            <div className="fusion">
+              <strong>두 사람이 함께 쓴다면 · 합작 예문</strong>
+              <p>{r.fusion}</p>
+            </div>
+          </details>
+        </>
+      )}
+      <details className="fold">
+        <summary>서로에게 배우는 법과 30분 합작 실험</summary>
+        {r.learnA && pair(r.learnA, r.learnB!)}
+        {essay("friction")}
+        {essay("division")}
+        {essay("exercise")}
+      </details>
       {r.closing && <blockquote>{r.closing}</blockquote>}
     </div>
   );
@@ -174,7 +252,10 @@ export default function Joint({
   return (
     <section className="panel joint">
       <div className="kicker">THE CREATIVE DUET</div>
-      <h2>{r?.headline || "두 사람의 창작 궁합"}</h2>
+      <h2 className={r ? "duet-title" : undefined}>
+        {r?.headline || "두 사람의 창작 궁합"}
+      </h2>
+      {r && <p className="duet-sub">{r.overview}</p>}
       {!enabled ? (
         <p>
           이전에 만든 방에는 사주 집계가 없어 글만 공유할 수 있어요.{" "}
@@ -182,23 +263,25 @@ export default function Joint({
         </p>
       ) : (
         <>
-          <div className="writers">
-            {entries.map(({ type, done }, i) => (
-              <div key={i}>
-                <img src={"/types/" + type + ".png"} alt="" />
-                <div>
-                  <small>
-                    작가 {i ? "B" : "A"} · {i === seat ? "나" : "상대"}
-                  </small>
-                  <b>
-                    {motifs[Math.floor((type - 1) / 5)]}의{" "}
-                    {names[Math.floor((type - 1) / 5)][(type - 1) % 5]}
-                  </b>
-                  <small>{done ? "완성" : "작성 중"}</small>
+          {!r && (
+            <div className="writers">
+              {entries.map(({ type, done }, i) => (
+                <div key={i}>
+                  <img src={"/types/" + type + ".png"} alt="" />
+                  <div>
+                    <small>
+                      작가 {i ? "B" : "A"} · {i === seat ? "나" : "상대"}
+                    </small>
+                    <b>
+                      {motifs[Math.floor((type - 1) / 5)]}의{" "}
+                      {names[Math.floor((type - 1) / 5)][(type - 1) % 5]}
+                    </b>
+                    <small>{done ? "완성" : "작성 중"}</small>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
           <div role="status">
             {!joint && entries.every((e) => e.done) ? (
               <>
@@ -229,18 +312,25 @@ export default function Joint({
           </div>
           {r && (
             <>
-              <p className="joint-lead">{r.overview}</p>
               <div className="paired-readings">
                 {[r.firstReading, r.secondReading].map((reading, i) => {
                   const quote = i ? r.secondQuote : r.firstQuote;
                   return (
                     <section key={i}>
-                      <h3>
-                        작가 {i ? "B" : "A"} · {i === seat ? "나" : "상대"}의
-                        창작 방식
-                      </h3>
-                      {quote && <blockquote>“{quote}”</blockquote>}
-                      <p>{reading}</p>
+                      <img src={"/types/" + entries[i].type + ".png"} alt="" />
+                      <div>
+                        <small>
+                          작가 {i ? "B" : "A"} · {i === seat ? "나" : "상대"} ·{" "}
+                          {motifs[Math.floor((entries[i].type - 1) / 5)]}의{" "}
+                          {
+                            names[Math.floor((entries[i].type - 1) / 5)][
+                              (entries[i].type - 1) % 5
+                            ]
+                          }
+                        </small>
+                        <p>{reading}</p>
+                        {quote && <blockquote>“{quote}”</blockquote>}
+                      </div>
                     </section>
                   );
                 })}

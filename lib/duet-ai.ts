@@ -82,7 +82,7 @@ export async function interpret(room: RoomData): Promise<DuetReading> {
     JSON.stringify({
       model: textModel,
       store: false,
-      max_completion_tokens: 9000,
+      max_completion_tokens: 4600,
       response_format: {
         type: "json_schema",
         json_schema: {
@@ -114,6 +114,9 @@ export async function interpret(room: RoomData): Promise<DuetReading> {
   const used = [new Set([result.firstQuote]), new Set([result.secondQuote])];
   for (const axis of axisKeys) {
     const row = result.parallels?.[axis];
+    for (const pos of [row?.posA, row?.posB])
+      if (!Number.isInteger(pos) || pos < 0 || pos > 5)
+        throw Error("invalid position");
     for (const key of ["a", "b", "bridge"]) {
       if (typeof row?.[key] !== "string" || !row[key].trim())
         throw Error("incomplete comparison");
@@ -133,6 +136,7 @@ export async function interpret(room: RoomData): Promise<DuetReading> {
   }
   if (!room.firstText.includes(result.firstQuote)) result.firstQuote = "";
   if (!room.secondText.includes(result.secondQuote)) result.secondQuote = "";
+  if (JSON.stringify(result).length >= 9500) throw Error("report too long");
   return result;
 }
 async function illustrate(room: RoomData, report: DuetReading) {
