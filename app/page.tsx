@@ -121,7 +121,9 @@ function Fields({ b, set }: { b: Birth; set: (b: Birth) => void }) {
                 update("date", date.join("-"));
               }}
             >
-              <option value="">{["YYYY", "MM", "DD"][i]}</option>
+              <option value="" disabled hidden>
+                {i === 0 ? "연도" : unit}
+              </option>
               {Array.from(
                 {
                   length: [
@@ -173,7 +175,9 @@ function Fields({ b, set }: { b: Birth; set: (b: Birth) => void }) {
                 update("time", t.join(":"));
               }}
             >
-              <option value="">{unit + " 선택"}</option>
+              <option value="" disabled hidden>
+                {unit}
+              </option>
               {Array.from({ length: i ? 60 : 24 }, (_, j) => (
                 <option value={pad(j)} key={j}>
                   {pad(j)}
