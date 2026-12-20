@@ -1,0 +1,5 @@
+{
+  "framework": "nextjs",
+  "regions": ["icn1"],
+  "functions": { "app/api/analyze/route.ts": { "maxDuration": 300 } }
+}

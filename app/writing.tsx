@@ -1,0 +1,225 @@
+"use client";
+import { useState, useEffect, useRef } from "react";
+import { Download, Sparkles, RefreshCw } from "lucide-react";
+const prompts = [
+  ["기억 · 창문 · 새벽", "Hope is the thing with feathers", "Emily Dickinson"],
+  ["바다 · 고독 · 편지", "Call me Ishmael.", "Herman Melville, Moby-Dick"],
+  [
+    "그림자 · 숲 · 시간",
+    "The woods are lovely, dark and deep",
+    "Robert Frost, Stopping by Woods on a Snowy Evening",
+  ],
+];
+type Reading = {
+  reading: string;
+  comparison: string;
+  practice: string;
+  scene: string;
+  signature: string;
+};
+type Config = { ready: boolean };
+export default function Writing({ title, id }: { title: string; id: number }) {
+  const [index, choose] = useState(0),
+    [draft, write] = useState(""),
+    [consent, agree] = useState(false),
+    [phase, setPhase] = useState(""),
+    [reading, setReading] = useState<Reading>(),
+    [config, setup] = useState<Config>(),
+    [error, report] = useState(""),
+    [picture, setPicture] = useState("");
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => {
+    fetch("/api/analyze", { cache: "no-store" })
+      .then((r) => r.json())
+      .then(setup)
+      .catch(() => report("서버 연결에 실패했습니다. 새로고침해 주세요."));
+    return () => controller.current?.abort();
+  }, []);
+  useEffect(
+    () => () => {
+      if (picture) URL.revokeObjectURL(picture);
+    },
+    [picture],
+  );
+  function reset() {
+    setReading(undefined);
+    setPicture("");
+    report("");
+  }
+  async function generate(previous?: Reading) {
+    if (phase || !consent) return;
+    const abort = new AbortController();
+    controller.current = abort;
+    report("");
+    async function request(data: object) {
+      const res = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, ...data }),
+        signal: abort.signal,
+      });
+      if (!res.ok) throw new Error((await res.json()).error);
+      return res;
+    }
+    try {
+      let result = previous;
+      if (!result) {
+        setPhase("read");
+        result = (await (
+          await request({ action: "read", text: draft })
+        ).json()) as Reading;
+        setReading(result);
+      }
+      setPhase("paint");
+      const res = await request({
+        action: "paint",
+        scene: result.scene,
+        signature: result.signature,
+      });
+      setPicture(URL.createObjectURL(await res.blob()));
+    } catch (e) {
+      if (!abort.signal.aborted)
+        report(
+          e instanceof Error && !(e instanceof TypeError)
+            ? e.message
+            : "연결을 확인하고 다시 시도해 주세요.",
+        );
+    } finally {
+      setPhase("");
+    }
+  }
+  const busy = !!phase,
+    [words, quote, source] = prompts[index];
+  return (
+    <div className="box writing">
+      <div className="kicker">THE SECOND CARD</div>
+      <h2>내 글로 그리는 두 번째 카드</h2>
+      <p>
+        직접 쓴 글을 붙여 넣거나 아래 단어로 짧은 글을 시작해 보세요. 글에 담긴
+        장면과 감정을 읽고 <b>{title}</b>의 판화를 새롭게 그립니다.
+      </p>
+      <div className="prompt">
+        <div className="row">
+          <strong>{words}</strong>
+          <button
+            disabled={busy}
+            onClick={() => choose((index + 1) % prompts.length)}
+          >
+            <RefreshCw size={15} />
+            다른 단어
+          </button>
+        </div>
+        <blockquote>
+          {quote}
+          <br />
+          <small>{source}</small>
+        </blockquote>
+      </div>
+      <textarea
+        aria-label="창작 글"
+        placeholder="떠오르는 장면을 200자 내외로 써 보세요."
+        rows={7}
+        disabled={busy}
+        maxLength={1000}
+        value={draft}
+        onChange={(e) => {
+          write(e.target.value);
+          reset();
+        }}
+      />
+      <div className="row">
+        <small>앞뒤 공백 제외 최소 100자</small>
+        <small>{draft.trim().length} / 1,000자</small>
+      </div>
+      {config && !config.ready && (
+        <p role="alert">
+          지금은 AI 분석을 이용할 수 없습니다. 잠시 후 다시 시도해 주세요.
+        </p>
+      )}
+      <label className="check">
+        <input
+          type="checkbox"
+          disabled={busy}
+          checked={consent}
+          onChange={(e) => agree(e.target.checked)}
+        />
+        글 분석과 카드 생성을 위해 작성한 글, 창작 유형 정보, 원화와 장면 묘사를
+        OpenAI에 전송하는 데 동의합니다.
+      </label>
+      {!reading && (
+        <button
+          className="primary"
+          disabled={
+            busy || !config?.ready || !consent || draft.trim().length < 100
+          }
+          onClick={() => generate()}
+        >
+          <Sparkles size={19} />
+          {busy ? "문장을 읽고 있어요…" : "글 분석하고 내 카드 만들기"}
+        </button>
+      )}
+      <div aria-live="polite">
+        {reading && (
+          <section className="interpret">
+            <h2>문장 속의 창작자</h2>
+            {(["reading", "comparison", "practice", "scene"] as const).map(
+              (k, i) => (
+                <div key={k}>
+                  <h3>
+                    {
+                      [
+                        "글에서 읽은 특징",
+                        "나의 글과 " + title,
+                        "다음 글을 위한 연습",
+                        "그림에 담을 장면",
+                      ][i]
+                    }
+                  </h3>
+                  <p>{reading[k]}</p>
+                </div>
+              ),
+            )}
+            <div className="diptych">
+              <figure>
+                <img src={"/types/" + id + ".png"} alt={title} />
+                <figcaption>처음 만난 유형</figcaption>
+              </figure>
+              <figure>
+                {picture ? (
+                  <img src={picture} alt={reading.scene} />
+                ) : (
+                  <div className="waiting">
+                    <Sparkles />
+                    {busy ? "새 그림을 새기는 중…" : "생성 대기"}
+                  </div>
+                )}
+                <figcaption>내 글에서 태어난 카드</figcaption>
+              </figure>
+            </div>
+            {picture && (
+              <a
+                className="primary"
+                href={picture}
+                download={title + "-나의-글.png"}
+              >
+                <Download />
+                개인화 카드 PNG 저장
+              </a>
+            )}
+            {!busy && (
+              <button
+                className="outline"
+                disabled={!consent}
+                onClick={() => generate(reading)}
+              >
+                <RefreshCw size={17} />
+                그림만 다시 생성하기
+              </button>
+            )}
+          </section>
+        )}
+        {error && <p role="alert">{error}</p>}
+      </div>
+    </div>
+  );
+}

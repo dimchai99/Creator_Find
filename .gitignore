@@ -1,0 +1,16 @@
+node_modules
+.next
+.env*
+!.env.example
+
+.duets/
+*.tsbuildinfo
+*.log
+.vercel
+.env*
+
+!.env.example
+desktop.png
+mobile.png
+duet-preview.png
+next-env.d.ts
