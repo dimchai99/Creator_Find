@@ -3,12 +3,16 @@ import { useState, useEffect, useRef } from "react";
 import { Download, Sparkles, RefreshCw } from "lucide-react";
 import { areas, areaKeys, type Interpretation } from "../lib/report";
 const prompts = [
-  ["기억 · 창문 · 새벽", "Hope is the thing with feathers", "Emily Dickinson"],
-  ["바다 · 고독 · 편지", "Call me Ishmael.", "Herman Melville, Moby-Dick"],
+  ["기억 · 창문 · 새벽", "희망은 깃털 달린 것.", "에밀리 디킨슨"],
+  [
+    "바다 · 고독 · 편지",
+    "나를 이슈메일이라 불러 다오.",
+    "허먼 멜빌, 『모비 딕』",
+  ],
   [
     "그림자 · 숲 · 시간",
-    "The woods are lovely, dark and deep",
-    "Robert Frost, Stopping by Woods on a Snowy Evening",
+    "숲은 아름답고 어둡고 깊다.",
+    "로버트 프로스트, 「눈 내리는 저녁 숲가에 멈춰 서서」",
   ],
 ];
 import { extraReading } from "../lib/editorial";
@@ -34,7 +38,6 @@ export default function Writing({
 }) {
   const [index, choose] = useState(0),
     [draft, write] = useState(""),
-    [consent, agree] = useState(false),
     [phase, setPhase] = useState(""),
     [reading, setReading] = useState<Reading>(),
     [config, setup] = useState<Config>(),
@@ -60,7 +63,7 @@ export default function Writing({
     report("");
   }
   async function generate(previous?: Reading) {
-    if (phase || !consent) return;
+    if (phase) return;
     const abort = new AbortController();
     controller.current = abort;
     report("");
@@ -129,7 +132,7 @@ export default function Writing({
           </button>
         </div>
         <blockquote>
-          {quote}
+          “{quote}”
           <br />
           <small>{source}</small>
         </blockquote>
@@ -155,23 +158,16 @@ export default function Writing({
           지금은 AI 분석을 이용할 수 없습니다. 잠시 후 다시 시도해 주세요.
         </p>
       )}
-      <label className="check">
-        <input
-          type="checkbox"
-          disabled={busy}
-          checked={consent}
-          onChange={(e) => agree(e.target.checked)}
-        />
-        글과 유형, 일간·오행·십신 집계, 첫 리포트의 문체 가설(있는 경우), 원화와
-        장면 묘사를 OpenAI에 전송하고 모델 개선에 사용할 수 있음에 동의합니다.
-        개인 정보, 기밀 원고, 공유 권한이 없는 글은 입력하지 마세요.
-      </label>
+      <small className="ai-note" id="writing-note">
+        분석을 시작하면 글, 유형, 사주 집계와 문체 가설(있는 경우)을 OpenAI에
+        보냅니다. 카드 생성 시에는 원화와 장면 묘사를 보냅니다. 입력과 응답은
+        모델 개선에 사용될 수 있으니 개인 정보나 비공개 원고는 제외해 주세요.
+      </small>
       {!reading && (
         <button
           className="primary"
-          disabled={
-            busy || !config?.ready || !consent || draft.trim().length < 100
-          }
+          disabled={busy || !config?.ready || draft.trim().length < 100}
+          aria-describedby="writing-note"
           onClick={() => generate()}
         >
           <Sparkles size={19} />
@@ -284,7 +280,7 @@ export default function Writing({
             {!busy && (
               <button
                 className="outline"
-                disabled={!consent}
+                aria-describedby="writing-note"
                 onClick={() => generate(reading)}
               >
                 <RefreshCw size={17} />

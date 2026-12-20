@@ -458,8 +458,14 @@ textarea {
   margin: 20px 0 8px;
   line-height: 1.6;
 }
-.box .check {
-  margin-top: 20px;
+.ai-note {
+  display: block;
+  line-height: 1.65;
+  margin: 18px 0 0;
+  color: #686355;
+}
+.ai-note + .primary {
+  margin-top: 16px;
 }
 [role="alert"] {
   color: #983416;
@@ -596,15 +602,7 @@ textarea {
 .writing .kicker {
   justify-content: start;
 }
-.writing .check {
-  align-items: flex-start;
-  line-height: 1.55;
-  gap: 10px;
-}
-.writing .check input {
-  flex: none;
-  margin-top: 3px;
-}
+
 .settings,
 .prompt {
   background: #f7f2e7;
@@ -622,7 +620,12 @@ textarea {
 }
 .prompt blockquote {
   margin: 12px 0 0;
-  font: italic 18px/1.6 Georgia;
+  font: 600 17px/1.8 var(--serif);
+}
+.prompt blockquote small {
+  display: inline-block;
+  margin-top: 5px;
+  line-height: 1.5;
 }
 .prompt button {
   font-size: 13px;

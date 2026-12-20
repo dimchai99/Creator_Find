@@ -45,8 +45,7 @@ function Chart({ values, names }: { values: number[]; names: string[] }) {
 export default function Report({ r, b }: { r: Result; b: Birth }) {
   const [result, set] = useState<Interpretation>(),
     [busy, wait] = useState(false),
-    [error, fail] = useState(""),
-    [agreed, agree] = useState(false);
+    [error, fail] = useState("");
   const [issued] = useState(() =>
     new Date().toLocaleDateString("ko-KR", {
       timeZone: "Asia/Seoul",
@@ -63,7 +62,7 @@ export default function Report({ r, b }: { r: Result; b: Birth }) {
       .filter((_, i) => v[i] === (max ? Math.max(...v) : Math.min(...v)))
       .join(" · ");
   async function analyze() {
-    if (busy || !agreed) return;
+    if (busy) return;
     fail("");
     wait(true);
     const controller = new AbortController();
@@ -216,27 +215,21 @@ export default function Report({ r, b }: { r: Result; b: Birth }) {
           </small>
         </section>
         {!result ? (
-          <section className="leaf consent no-paper">
+          <section className="leaf no-paper">
             <h3>내가 이야기를 만드는 방식</h3>
             <p>
               일간과 두 분포를 바탕으로 성격과 창작 기질을 해석합니다. 같은{" "}
               {r.title} 안에서 나만의 차이, 막힘을 푸는 방법, 도움을 청할 때 쓸
               질문까지 살펴보세요.
             </p>
-            <label className="check">
-              <input
-                type="checkbox"
-                disabled={busy}
-                checked={agreed}
-                onChange={(e) => agree(e.target.checked)}
-              />
-              일간·오행과 십신 집계·창작 유형을 OpenAI에 보내는 데 동의합니다.
-              입력과 응답은 모델 개선에 사용될 수 있습니다. 이름과 생년월일,
-              출생 시각은 전송하지 않습니다.
-            </label>
+            <small className="ai-note" id="report-note">
+              분석을 시작하면 일간, 오행·십신 집계와 창작 유형만 OpenAI로
+              전송됩니다. 입력과 응답은 모델 개선에 사용될 수 있습니다.
+            </small>
             <button
               className="primary"
-              disabled={busy || !agreed}
+              aria-describedby="report-note"
+              disabled={busy}
               onClick={analyze}
             >
               <Sparkles size={18} />
